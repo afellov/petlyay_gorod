@@ -1,99 +1,112 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:walk_city/core/theme/app_assets.dart';
+import 'package:walk_city/core/theme/app_visuals.dart';
+import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/features/tasks/presentation/widgets/mission_content.dart';
 
 const _pink = Color(0xFFDC3978);
-const _lightPink = Color(0xFFF9E2EC);
+const _darkTaskSurface = Color(0xFF462134);
 
-class TasksScreen extends StatelessWidget {
+class TasksScreen extends StatefulWidget {
   const TasksScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, viewport) {
-          // The Figma content frame is 408 px wide within a 440 px screen.
-          final contentWidth = viewport.maxWidth - 32;
-          final scale = (contentWidth / 408).clamp(.68, 1.0);
-          return Column(
-            children: [
-              const _TasksHeader(),
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: Opacity(
-                          opacity: .22,
-                          child: Image.asset(
-                            'assets/images/auth/bg_avatar.png',
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(16, 30 * scale, 16, 130),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _Tabs(scale: scale),
-                          SizedBox(height: 23 * scale),
-                          _RandomMarkersBanner(scale: scale),
-                          SizedBox(height: 24 * scale),
-                          _SearchFilters(scale: scale),
-                          SizedBox(height: 12 * scale),
-                          for (var i = 0; i < _figmaRoutes.length; i++) ...[
-                            _RouteCard(route: _figmaRoutes[i], scale: scale),
-                            SizedBox(height: 12 * scale),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    ),
-  );
+  State<TasksScreen> createState() => _TasksScreenState();
 }
 
-class _TasksHeader extends StatelessWidget {
-  const _TasksHeader();
+class _TasksScreenState extends State<TasksScreen> {
+  bool _showMissions = false;
+
   @override
-  Widget build(BuildContext context) => Container(
-    color: Colors.white,
-    height: 48,
-    padding: const EdgeInsets.symmetric(horizontal: 20),
-    child: Row(
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
+    body: Stack(
       children: [
-        const SizedBox(
-          width: 32,
-          child: Icon(Icons.dark_mode_outlined, color: Colors.black, size: 28),
-        ),
-        const Expanded(
-          child: Center(
-            child: Text(
-              'ЗАДАНИЯ',
-              style: TextStyle(
-                fontFamily: 'UNCAGE',
-                fontWeight: FontWeight.w700,
-                color: Colors.black,
-                fontSize: 22,
+        const AppPageBackground(),
+        Column(
+          children: [
+            const CustomAppBar(title: 'ЗАДАНИЯ'),
+            Expanded(
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: LayoutBuilder(
+                  builder: (context, viewport) {
+                    // The Figma content frame is 408 px wide within a 440 px screen.
+                    final contentWidth = viewport.maxWidth - 32;
+                    final scale = (contentWidth / 408).clamp(.68, 1.0);
+                    return Column(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  16,
+                                  20 * scale,
+                                  16,
+                                  23 * scale,
+                                ),
+                                child: _Tabs(
+                                  scale: scale,
+                                  showMissions: _showMissions,
+                                  onSelect: (value) =>
+                                      setState(() => _showMissions = value),
+                                ),
+                              ),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    130,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (_showMissions)
+                                        MissionBanner(scale: scale)
+                                      else
+                                        _RandomMarkersBanner(scale: scale),
+                                      SizedBox(height: 24 * scale),
+                                      _SearchFilters(
+                                        scale: scale,
+                                        missions: _showMissions,
+                                      ),
+                                      SizedBox(height: 12 * scale),
+                                      if (_showMissions)
+                                        MissionList(scale: scale)
+                                      else
+                                        for (
+                                          var i = 0;
+                                          i < _figmaRoutes.length;
+                                          i++
+                                        ) ...[
+                                          _RouteCard(
+                                            route: _figmaRoutes[i],
+                                            scale: scale,
+                                          ),
+                                          SizedBox(height: 12 * scale),
+                                        ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(
-          width: 32,
-          child: Icon(
-            Icons.notifications_none_outlined,
-            color: Colors.black,
-            size: 29,
-          ),
+          ],
         ),
       ],
     ),
@@ -101,55 +114,103 @@ class _TasksHeader extends StatelessWidget {
 }
 
 class _Tabs extends StatelessWidget {
-  const _Tabs({required this.scale});
+  const _Tabs({
+    required this.scale,
+    required this.showMissions,
+    required this.onSelect,
+  });
   final double scale;
+  final bool showMissions;
+  final ValueChanged<bool> onSelect;
   @override
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: Container(
-          height: 40 * scale,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: _lightPink,
-            borderRadius: BorderRadius.circular(25),
-          ),
-          child: Text(
-            'Маршруты',
-            style: TextStyle(
-              fontFamily: 'Arial',
-              fontWeight: FontWeight.w700,
-              fontSize: 17 * scale,
-              color: _pink,
-            ),
-          ),
+        child: _GlassTaskTab(
+          label: 'Маршруты',
+          scale: scale,
+          selected: !showMissions,
+          onTap: () => onSelect(false),
         ),
       ),
       SizedBox(width: 12 * scale),
       Expanded(
-        child: Container(
-          height: 40 * scale,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(25),
-            boxShadow: const [
-              BoxShadow(color: Color(0x24000000), blurRadius: 5),
-            ],
-          ),
-          child: Text(
-            'Миссии',
-            style: TextStyle(
-              fontFamily: 'Arial',
-              fontWeight: FontWeight.w700,
-              fontSize: 17 * scale,
-              color: Colors.black,
-            ),
-          ),
+        child: _GlassTaskTab(
+          label: 'Миссии',
+          scale: scale,
+          selected: showMissions,
+          onTap: () => onSelect(true),
         ),
       ),
     ],
   );
+}
+
+class _GlassTaskTab extends StatelessWidget {
+  const _GlassTaskTab({
+    required this.label,
+    required this.scale,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final double scale;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
+    final radius = BorderRadius.circular(25);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: !visuals.dark && !selected
+            ? const [BoxShadow(color: Color(0x24000000), blurRadius: 5)]
+            : null,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Container(
+              height: 40 * scale,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: visuals.dark
+                    ? selected
+                          ? _darkTaskSurface.withValues(alpha: .85)
+                          : AppVisuals.darkBase.withValues(alpha: .78)
+                    : selected
+                    ? visuals.pill
+                    : visuals.card,
+                borderRadius: radius,
+                border: visuals.dark
+                    ? Border.all(
+                        color: Colors.white.withValues(alpha: .10),
+                        width: .5,
+                      )
+                    : null,
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Arial',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17 * scale,
+                  color: selected ? _pink : visuals.heading,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // The image slot follows Figma. Set this path when the original map art is supplied.
@@ -168,7 +229,7 @@ class _RandomMarkersBanner extends StatelessWidget {
       10 * scale,
       10 * scale,
     ),
-    decoration: _cardDecoration(15),
+    decoration: _cardDecoration(context, 15),
     child: Row(
       children: [
         SizedBox(
@@ -184,7 +245,7 @@ class _RandomMarkersBanner extends StatelessWidget {
                   fontSize: 20 * scale,
                   height: 1.1,
                   fontWeight: FontWeight.w700,
-                  color: Colors.black,
+                  color: AppVisuals.of(context).heading,
                 ),
               ),
               SizedBox(height: 10 * scale),
@@ -195,7 +256,7 @@ class _RandomMarkersBanner extends StatelessWidget {
                     fontFamily: 'Arial',
                     fontSize: 12 * scale,
                     height: 1.33,
-                    color: const Color(0xFF4C4C4C),
+                    color: AppVisuals.of(context).body,
                   ),
                 ),
               ),
@@ -204,7 +265,9 @@ class _RandomMarkersBanner extends StatelessWidget {
                 height: 28 * scale,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE9669B),
+                  color: AppVisuals.of(context).dark
+                      ? _darkTaskSurface
+                      : const Color(0xFFE9669B),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -220,16 +283,32 @@ class _RandomMarkersBanner extends StatelessWidget {
           ),
         ),
         const Spacer(),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(11),
-          child: SizedBox(
-            width: 126 * scale,
-            height: 130 * scale,
-            child: Image.asset(
-              _mapAsset,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const _MapArtworkPlaceholder(),
-            ),
+        SizedBox(
+          width: 150 * scale,
+          height: 130 * scale,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  AppAssets.bannerSplatter,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: 126 * scale,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: Image.asset(
+                    _mapAsset,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const _MapArtworkPlaceholder(),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -350,32 +429,50 @@ class _MapArtworkPainter extends CustomPainter {
 }
 
 class _SearchFilters extends StatelessWidget {
-  const _SearchFilters({required this.scale});
+  const _SearchFilters({required this.scale, required this.missions});
   final double scale;
+  final bool missions;
   @override
   Widget build(BuildContext context) => Row(
     children: [
       _FilterBox(
         width: 50 * scale,
         height: 40 * scale,
-        child: Icon(Icons.search, size: 23 * scale),
+        child: SvgPicture.asset(
+          AppAssets.search,
+          width: 23 * scale,
+          colorFilter: ColorFilter.mode(
+            AppVisuals.of(context).heading,
+            BlendMode.srcIn,
+          ),
+        ),
       ),
       SizedBox(width: 12 * scale),
       _FilterBox(
         width: 50 * scale,
         height: 40 * scale,
-        child: Icon(Icons.filter_list, size: 23 * scale),
+        highlighted: missions,
+        child: SvgPicture.asset(
+          AppAssets.filter,
+          width: 23 * scale,
+          colorFilter: ColorFilter.mode(
+            missions ? _pink : AppVisuals.of(context).heading,
+            BlendMode.srcIn,
+          ),
+        ),
       ),
       SizedBox(width: 12 * scale),
       _FilterBox(
         width: 88 * scale,
         height: 32 * scale,
+        highlighted: missions,
         child: Text(
           'Рядом',
           style: TextStyle(
             fontFamily: 'Arial',
             fontSize: 14 * scale,
             fontWeight: FontWeight.w700,
+            color: missions ? _pink : AppVisuals.of(context).heading,
           ),
         ),
       ),
@@ -389,6 +486,7 @@ class _SearchFilters extends StatelessWidget {
             fontFamily: 'Arial',
             fontSize: 14 * scale,
             fontWeight: FontWeight.w700,
+            color: AppVisuals.of(context).heading,
           ),
         ),
       ),
@@ -401,16 +499,22 @@ class _FilterBox extends StatelessWidget {
     required this.width,
     required this.height,
     required this.child,
+    this.highlighted = false,
   });
   final double width, height;
   final Widget child;
+  final bool highlighted;
   @override
   Widget build(BuildContext context) => Container(
     width: width,
     height: height,
     alignment: Alignment.center,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: highlighted
+          ? AppVisuals.of(context).dark
+                ? _darkTaskSurface
+                : AppVisuals.of(context).pill
+          : AppVisuals.of(context).card,
       borderRadius: BorderRadius.circular(12),
       boxShadow: const [BoxShadow(color: Color(0x23000000), blurRadius: 4)],
     ),
@@ -427,7 +531,7 @@ class _RouteCard extends StatelessWidget {
     width: double.infinity,
     height: 163 * scale,
     padding: EdgeInsets.all(8 * scale),
-    decoration: _cardDecoration(15),
+    decoration: _cardDecoration(context, 15),
     child: Row(
       children: [
         ClipRRect(
@@ -528,7 +632,9 @@ class _RouteCard extends StatelessWidget {
                           vertical: 3 * scale,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF9DCE8),
+                          color: AppVisuals.of(context).dark
+                              ? _darkTaskSurface
+                              : AppVisuals.of(context).reward,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(
@@ -543,7 +649,7 @@ class _RouteCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const Spacer(),
+              SizedBox(height: 11 * scale),
               Text(
                 route.title,
                 maxLines: 2,
@@ -553,22 +659,23 @@ class _RouteCard extends StatelessWidget {
                   fontSize: 14 * scale,
                   height: 1.14,
                   fontWeight: FontWeight.w700,
-                  color: Colors.black,
+                  color: AppVisuals.of(context).heading,
                 ),
               ),
               SizedBox(height: 6 * scale),
-              Text(
-                route.summary,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Arial',
-                  fontSize: 11 * scale,
-                  height: 1.45,
-                  color: const Color(0xCC000000),
+              Expanded(
+                child: Text(
+                  route.summary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Arial',
+                    fontSize: 11 * scale,
+                    height: 1.45,
+                    color: AppVisuals.of(context).body,
+                  ),
                 ),
               ),
-              const Spacer(),
               Row(
                 children: [
                   Expanded(
@@ -593,8 +700,10 @@ class _RouteCard extends StatelessWidget {
                   Container(
                     width: 30 * scale,
                     height: 30 * scale,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFF9DCE8),
+                    decoration: BoxDecoration(
+                      color: AppVisuals.of(context).dark
+                          ? _darkTaskSurface
+                          : AppVisuals.of(context).reward,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -613,11 +722,14 @@ class _RouteCard extends StatelessWidget {
   );
 }
 
-BoxDecoration _cardDecoration(double radius) => BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(radius),
-  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4)],
-);
+BoxDecoration _cardDecoration(BuildContext context, double radius) =>
+    BoxDecoration(
+      color: AppVisuals.of(context).card,
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: [
+        BoxShadow(color: AppVisuals.of(context).shadow, blurRadius: 4),
+      ],
+    );
 
 class _RoutePreview {
   const _RoutePreview(
