@@ -3,6 +3,7 @@ import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
 import 'package:walk_city/features/home/presentation/screens/home_screen.dart';
 import 'package:walk_city/features/map/presentation/screens/map_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/profile_screen.dart';
+import 'package:walk_city/features/profile/presentation/screens/rating_screen.dart';
 import 'package:walk_city/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:walk_city/features/events/presentation/screens/events_screen.dart';
 
@@ -16,6 +17,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
   bool _showEvents = false;
+  bool _showRating = false;
 
   // Список страниц.
   // При переключении индексов в навбаре будет показываться нужная страница
@@ -24,15 +26,16 @@ class _MainScreenState extends State<MainScreen> {
     TasksScreen(),
     MapScreen(),
     SizedBox.shrink(),
-    ProfileScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _currentIndex == 0 && !_showEvents,
+      canPop: _currentIndex == 0 && !_showEvents && !_showRating,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _showEvents) {
+        if (!didPop && _showRating) {
+          setState(() => _showRating = false);
+        } else if (!didPop && _showEvents) {
           setState(() => _showEvents = false);
         } else if (!didPop && _currentIndex != 0) {
           setState(() => _currentIndex = 0);
@@ -41,7 +44,9 @@ class _MainScreenState extends State<MainScreen> {
       child: Scaffold(
         // Keep the area around the floating island transparent.
         extendBody: true,
-        body: _showEvents
+        body: _showRating
+            ? RatingScreen(onBack: () => setState(() => _showRating = false))
+            : _showEvents
             ? EventsScreen(
                 onBack: () => setState(() => _showEvents = false),
                 onOpenMap: () => setState(() {
@@ -56,6 +61,9 @@ class _MainScreenState extends State<MainScreen> {
                     onShowAllEvents: () => setState(() => _showEvents = true),
                   ),
                   ..._screens.skip(1),
+                  ProfileScreen(
+                    onShowRating: () => setState(() => _showRating = true),
+                  ),
                 ],
               ),
         bottomNavigationBar: CustomBottomNavBar(
@@ -65,6 +73,7 @@ class _MainScreenState extends State<MainScreen> {
             setState(() {
               _currentIndex = index;
               _showEvents = false;
+              _showRating = false;
             });
           },
         ),
