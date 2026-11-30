@@ -10,9 +10,10 @@ const _darkLegendSurface = Color(0xFF462134);
 const _darkAddLegend = Color(0xFF5E223C);
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.onShowAllEvents});
+  const HomeScreen({super.key, this.onShowAllEvents, this.onShowComments});
 
   final VoidCallback? onShowAllEvents;
+  final VoidCallback? onShowComments;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -44,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             _LegendSection(
                               expanded: _legendExpanded,
+                              onShowComments: widget.onShowComments,
                               onToggle: () => setState(
                                 () => _legendExpanded = !_legendExpanded,
                               ),
@@ -68,9 +70,14 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _LegendSection extends StatelessWidget {
-  const _LegendSection({required this.expanded, required this.onToggle});
+  const _LegendSection({
+    required this.expanded,
+    required this.onToggle,
+    this.onShowComments,
+  });
   final bool expanded;
   final VoidCallback onToggle;
+  final VoidCallback? onShowComments;
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -115,15 +122,24 @@ class _LegendSection extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 10),
-      _LegendCard(expanded: expanded, onToggle: onToggle),
+      _LegendCard(
+        expanded: expanded,
+        onToggle: onToggle,
+        onShowComments: onShowComments,
+      ),
     ],
   );
 }
 
 class _LegendCard extends StatelessWidget {
-  const _LegendCard({required this.expanded, required this.onToggle});
+  const _LegendCard({
+    required this.expanded,
+    required this.onToggle,
+    this.onShowComments,
+  });
   final bool expanded;
   final VoidCallback onToggle;
+  final VoidCallback? onShowComments;
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
@@ -248,7 +264,11 @@ class _LegendCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   const _Metric(asset: AppAssets.heart, count: '15.6к'),
                   const SizedBox(width: 5),
-                  const _Metric(asset: AppAssets.comment, count: '1200'),
+                  _Metric(
+                    asset: AppAssets.comment,
+                    count: '1200',
+                    onTap: onShowComments,
+                  ),
                   const SizedBox(width: 5),
                   const _RoundAction(asset: AppAssets.share),
                 ],
@@ -351,32 +371,36 @@ class _LegendBullet extends StatelessWidget {
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric({required this.asset, required this.count});
+  const _Metric({required this.asset, required this.count, this.onTap});
   final String asset;
   final String count;
+  final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Container(
-    height: 28,
-    padding: const EdgeInsets.symmetric(horizontal: 8),
-    decoration: BoxDecoration(
-      color: AppVisuals.of(context).dark
-          ? _darkLegendSurface
-          : AppVisuals.of(context).reward,
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: Row(
-      children: [
-        SvgPicture.asset(asset, width: 15, height: 15),
-        const SizedBox(width: 5),
-        Text(
-          count,
-          style: TextStyle(
-            fontSize: 9,
-            color: AppVisuals.of(context).heading,
-            fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: AppVisuals.of(context).dark
+            ? _darkLegendSurface
+            : AppVisuals.of(context).reward,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          SvgPicture.asset(asset, width: 15, height: 15),
+          const SizedBox(width: 5),
+          Text(
+            count,
+            style: TextStyle(
+              fontSize: 9,
+              color: AppVisuals.of(context).heading,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

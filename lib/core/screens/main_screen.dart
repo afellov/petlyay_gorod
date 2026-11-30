@@ -6,6 +6,7 @@ import 'package:walk_city/features/profile/presentation/screens/profile_screen.d
 import 'package:walk_city/features/profile/presentation/screens/rating_screen.dart';
 import 'package:walk_city/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:walk_city/features/events/presentation/screens/events_screen.dart';
+import 'package:walk_city/features/comments/presentation/screens/comments_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -18,6 +19,7 @@ class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
   bool _showEvents = false;
   bool _showRating = false;
+  bool _showComments = false;
 
   // Список страниц.
   // При переключении индексов в навбаре будет показываться нужная страница
@@ -31,9 +33,12 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _currentIndex == 0 && !_showEvents && !_showRating,
+      canPop:
+          _currentIndex == 0 && !_showEvents && !_showRating && !_showComments,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _showRating) {
+        if (!didPop && _showComments) {
+          setState(() => _showComments = false);
+        } else if (!didPop && _showRating) {
           setState(() => _showRating = false);
         } else if (!didPop && _showEvents) {
           setState(() => _showEvents = false);
@@ -44,7 +49,11 @@ class _MainScreenState extends State<MainScreen> {
       child: Scaffold(
         // Keep the area around the floating island transparent.
         extendBody: true,
-        body: _showRating
+        body: _showComments
+            ? CommentsScreen(
+                onBack: () => setState(() => _showComments = false),
+              )
+            : _showRating
             ? RatingScreen(onBack: () => setState(() => _showRating = false))
             : _showEvents
             ? EventsScreen(
@@ -59,6 +68,7 @@ class _MainScreenState extends State<MainScreen> {
                 children: [
                   HomeScreen(
                     onShowAllEvents: () => setState(() => _showEvents = true),
+                    onShowComments: () => setState(() => _showComments = true),
                   ),
                   ..._screens.skip(1),
                   ProfileScreen(
@@ -74,6 +84,7 @@ class _MainScreenState extends State<MainScreen> {
               _currentIndex = index;
               _showEvents = false;
               _showRating = false;
+              _showComments = false;
             });
           },
         ),
