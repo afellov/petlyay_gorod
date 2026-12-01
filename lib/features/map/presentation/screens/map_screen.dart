@@ -84,9 +84,7 @@ class _MapScreenState extends State<MapScreen>
                           urlTemplate:
                               'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                           userAgentPackageName: 'ru.gulyai_gorod.app',
-                          tileBuilder: visuals.dark
-                              ? darkModeTileBuilder
-                              : null,
+                          tileBuilder: visuals.dark ? _darkTileBuilder : null,
                         ),
                       ],
                     ),
@@ -133,6 +131,38 @@ class _MapScreenState extends State<MapScreen>
     );
   }
 }
+
+// Recolour the OSM layer with a restrained blue-grey palette. The default
+// darkModeTileBuilder boosts saturation and leaves parks and roads too vivid.
+Widget _darkTileBuilder(
+  BuildContext context,
+  Widget tile,
+  TileImage tileImage,
+) => ColorFiltered(
+  colorFilter: const ColorFilter.matrix([
+    .84,
+    -1.54,
+    -.05,
+    0,
+    230,
+    .44,
+    -1.14,
+    -.05,
+    0,
+    242,
+    .94,
+    -1.64,
+    -.05,
+    0,
+    262,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ]),
+  child: tile,
+);
 
 class _MapToolbar extends StatelessWidget {
   const _MapToolbar({
@@ -184,13 +214,18 @@ class _MapIconTool extends StatelessWidget {
         width: 44,
         height: 40,
         alignment: Alignment.center,
-        decoration: _toolDecoration(context, selected: false),
+        decoration: _toolDecoration(
+          context,
+          selected: asset == AppAssets.filter,
+        ),
         child: SvgPicture.asset(
           asset,
           width: 22,
           height: 22,
           colorFilter: ColorFilter.mode(
-            theme.colorScheme.onSurface,
+            asset == AppAssets.filter
+                ? AppVisuals.accent
+                : theme.colorScheme.onSurface,
             BlendMode.srcIn,
           ),
         ),
@@ -274,11 +309,15 @@ BoxDecoration _toolDecoration(BuildContext context, {required bool selected}) {
   final visuals = AppVisuals.of(context);
   final theme = Theme.of(context);
   return BoxDecoration(
-    color: selected ? visuals.pill : visuals.card,
+    color: selected
+        ? (visuals.dark ? const Color(0xFF462134) : visuals.pill)
+        : visuals.card,
     borderRadius: BorderRadius.circular(14),
     border: Border.all(
       color: theme.colorScheme.onSurface.withValues(alpha: .1),
     ),
-    boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
+    boxShadow: visuals.dark
+        ? null
+        : [BoxShadow(color: visuals.shadow, blurRadius: 4)],
   );
 }
