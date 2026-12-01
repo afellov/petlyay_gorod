@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 
@@ -73,16 +75,33 @@ class _Leader extends StatelessWidget {
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
           children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: visuals.card,
-                border: Border.all(color: visuals.heading, width: 1),
-              ),
-              child: Center(
-                child: Icon(entry.icon, size: size * .55, color: ratingAccent),
+            CustomPaint(
+              painter: first
+                  ? _DashedCirclePainter(color: visuals.heading)
+                  : null,
+              child: SizedBox(
+                width: size + (first ? 12 : 0),
+                height: size + (first ? 12 : 0),
+                child: Center(
+                  child: Container(
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: visuals.card,
+                      border: first
+                          ? null
+                          : Border.all(color: visuals.heading, width: 1),
+                    ),
+                    child: Center(
+                      child: Icon(
+                        entry.icon,
+                        size: size * .55,
+                        color: ratingAccent,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
             Positioned(
@@ -125,6 +144,35 @@ class _Leader extends StatelessWidget {
       ],
     );
   }
+}
+
+class _DashedCirclePainter extends CustomPainter {
+  const _DashedCirclePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = (size.shortestSide - 2) / 2;
+    final bounds = Rect.fromCircle(
+      center: Offset(size.width / 2, size.height / 2),
+      radius: radius,
+    );
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    final dashSweep = 11 / radius;
+    final step = 18 / radius;
+    for (var angle = -math.pi / 2; angle < math.pi * 1.5; angle += step) {
+      canvas.drawArc(bounds, angle, dashSweep, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class RatingPreview extends StatelessWidget {

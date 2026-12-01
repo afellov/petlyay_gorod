@@ -230,17 +230,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                   // Добавляем распознавание нажатия на текст:
                                   recognizer: TapGestureRecognizer()
                                     ..onTap = () {
-                                      Navigator.pushAndRemoveUntil(
+                                      Navigator.push(
                                         context,
                                         MaterialPageRoute(
                                           builder: (context) =>
                                               const RegisterScreen(),
                                         ),
-                                        (route) =>
-                                            false, // Очищаем историю, чтобы нельзя было вернуться назад
-                                      );
-                                      debugPrint(
-                                        "Переход на экран регистрации!",
                                       );
                                     },
                                 ),
