@@ -37,7 +37,7 @@ class CustomTextField extends StatelessWidget {
         hintStyle: TextStyle(color: colors.onSurfaceVariant),
 
         prefixIcon: Icon(icon, color: colors.onSurfaceVariant),
-        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(vertical: 20),
 
         suffixIcon: suffixIcon != null
             ? Icon(suffixIcon, color: colors.onSurfaceVariant)

@@ -46,9 +46,9 @@ class _EventsScreenState extends State<EventsScreen> {
                     children: [
                       Padding(
                         padding: EdgeInsets.fromLTRB(
-                          16 * scale,
+                          20 * scale,
                           8,
-                          16 * scale,
+                          20 * scale,
                           0,
                         ),
                         child: Align(
@@ -58,24 +58,24 @@ class _EventsScreenState extends State<EventsScreen> {
                       ),
                       Padding(
                         padding: EdgeInsets.fromLTRB(
+                          20 * scale,
                           16 * scale,
-                          16,
-                          16 * scale,
-                          10,
+                          20 * scale,
+                          28 * scale,
                         ),
                         child: _EventFilters(scale: scale),
                       ),
                       Expanded(
                         child: ListView.separated(
                           padding: EdgeInsets.fromLTRB(
-                            16 * scale,
+                            23 * scale,
                             0,
-                            16 * scale,
+                            25 * scale,
                             118,
                           ),
                           itemCount: allEvents.length,
                           separatorBuilder: (_, _) =>
-                              SizedBox(height: 8 * scale),
+                              SizedBox(height: 12 * scale),
                           itemBuilder: (context, index) => AnimatedCrossFade(
                             duration: const Duration(milliseconds: 320),
                             sizeCurve: Curves.easeInOutCubic,
@@ -170,8 +170,8 @@ class _EventFilters extends StatelessWidget {
         ),
       ),
       SizedBox(width: 12 * scale),
-      Expanded(
-        flex: 2,
+      SizedBox(
+        width: 152 * scale,
         child: _FilterPill(
           scale: scale,
           child: Row(
@@ -194,7 +194,6 @@ class _EventFilters extends StatelessWidget {
           ),
         ),
       ),
-      SizedBox(width: 15 * scale),
     ],
   );
 }
@@ -214,8 +213,8 @@ class _FilterIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     return Container(
-      width: 42 * scale,
-      height: 36 * scale,
+      width: 50 * scale,
+      height: 40 * scale,
       decoration: BoxDecoration(
         color: selected
             ? visuals.dark
@@ -283,7 +282,7 @@ class _EventListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final imageWidth = (MediaQuery.sizeOf(context).width - 32) * .42;
-    const cardHeight = 98.0;
+    final cardHeight = 98 * scale;
 
     return Container(
       height: cardHeight,
@@ -408,6 +407,7 @@ class _ExpandedEventCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     return Container(
+      height: 308 * scale,
       padding: EdgeInsets.all(6 * scale),
       decoration: BoxDecoration(
         color: visuals.card,
@@ -420,14 +420,15 @@ class _ExpandedEventCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
+              SizedBox(
+                width: 321 * scale,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10 * scale),
                       child: SizedBox(
-                        height: 96 * scale,
+                        height: 100 * scale,
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
@@ -466,6 +467,7 @@ class _ExpandedEventCard extends StatelessWidget {
                       ),
                     ),
                     Container(
+                      height: 121 * scale,
                       padding: EdgeInsets.all(10 * scale),
                       decoration: BoxDecoration(
                         border: Border.all(
@@ -512,7 +514,7 @@ class _ExpandedEventCard extends StatelessWidget {
               SizedBox(width: 6 * scale),
             ],
           ),
-          SizedBox(height: 9 * scale),
+          SizedBox(height: 12 * scale),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 7 * scale),
             child: Row(
@@ -541,7 +543,7 @@ class _ExpandedEventCard extends StatelessWidget {
                 SizedBox(width: 8 * scale),
                 SizedBox(
                   width: (MediaQuery.sizeOf(context).width - 32) * .40,
-                  height: 27 * scale,
+                  height: 22 * scale,
                   child: ElevatedButton(
                     onPressed: onOpenMap,
                     style: ElevatedButton.styleFrom(

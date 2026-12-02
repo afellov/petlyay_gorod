@@ -54,14 +54,58 @@ class AuthRepository {
     return UserModel.fromJson(authData.record.toJson());
   }
 
-  Future<UserModel> updateProfile({required String name}) async {
+  Future<UserModel> updateProfile({
+    required String name,
+    required String phone,
+  }) async {
     final user = _pb.authStore.record;
     if (user == null) throw StateError('Пользователь не авторизован.');
     final updated = await _pb
         .collection('users')
-        .update(user.id, body: {'name': name.trim()});
+        .update(
+          user.id,
+          body: {'name': name.trim(), 'phone': normalizeIdentity(phone)},
+        );
     _pb.authStore.save(_pb.authStore.token, updated);
     return UserModel.fromJson(updated.toJson());
+  }
+
+  Future<void> requestEmailChange(String email) async {
+    if (_pb.authStore.record == null) {
+      throw StateError('Пользователь не авторизован.');
+    }
+    await _pb.collection('users').requestEmailChange(email.trim());
+  }
+
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+  }) async {
+    final user = _pb.authStore.record;
+    if (user == null) throw StateError('Пользователь не авторизован.');
+    final updated = await _pb
+        .collection('users')
+        .update(
+          user.id,
+          body: {
+            'oldPassword': oldPassword,
+            'password': newPassword,
+            'passwordConfirm': newPassword,
+          },
+        );
+    _pb.authStore.save(_pb.authStore.token, updated);
+    final email = updated.getStringValue('email');
+    final phone = updated.getStringValue('phone');
+    await _pb
+        .collection('users')
+        .authWithPassword(email.isNotEmpty ? email : phone, newPassword);
+  }
+
+  Future<void> deleteAccount() async {
+    final user = _pb.authStore.record;
+    if (user == null) throw StateError('Пользователь не авторизован.');
+    await _pb.collection('users').delete(user.id);
+    await PbClient.clearAuthSession();
   }
 
   Future<void> requestPasswordReset(String email) async {

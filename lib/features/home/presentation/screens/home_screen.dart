@@ -36,28 +36,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: SafeArea(
                   top: false,
                   bottom: false,
-                  child: CustomScrollView(
+                  child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(14, 24, 14, 118),
-                        sliver: SliverList.list(
-                          children: [
-                            _LegendSection(
-                              expanded: _legendExpanded,
-                              onShowComments: widget.onShowComments,
-                              onToggle: () => setState(
-                                () => _legendExpanded = !_legendExpanded,
+                    child: FittedBox(
+                      fit: BoxFit.fitWidth,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: 440,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 36, 16, 118),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _LegendSection(
+                                expanded: _legendExpanded,
+                                onShowComments: widget.onShowComments,
+                                onToggle: () => setState(
+                                  () => _legendExpanded = !_legendExpanded,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: 12),
-                            _ShareLegendBanner(),
-                            SizedBox(height: 20),
-                            _EventsSection(onShowAll: widget.onShowAllEvents),
-                          ],
+                              const SizedBox(height: 12),
+                              const _ShareLegendBanner(),
+                              const SizedBox(height: 27),
+                              _EventsSection(onShowAll: widget.onShowAllEvents),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -88,7 +94,8 @@ class _LegendSection extends StatelessWidget {
               'ЛЕГЕНДА ДНЯ',
               style: TextStyle(
                 fontFamily: 'UNCAGE',
-                fontSize: 18,
+                fontSize: 22,
+                height: 1,
                 color: AppVisuals.of(context).heading,
                 fontWeight: FontWeight.w700,
               ),
@@ -99,7 +106,7 @@ class _LegendSection extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerRight,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppVisuals.of(context).dark
                       ? _darkLegendSurface
@@ -112,7 +119,7 @@ class _LegendSection extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: _pink,
-                    fontSize: 10.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -121,7 +128,7 @@ class _LegendSection extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 16),
       _LegendCard(
         expanded: expanded,
         onToggle: onToggle,
@@ -158,13 +165,13 @@ class _LegendCard extends StatelessWidget {
             Image.asset(
               'assets/images/home/event_1.png',
               width: double.infinity,
-              height: 172,
+              height: 164,
               fit: BoxFit.cover,
               alignment: const Alignment(0, -.35),
             ),
             Positioned(
               left: 12,
-              bottom: 10,
+              bottom: 16,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -185,7 +192,7 @@ class _LegendCard extends StatelessWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(13, 9, 13, 10),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -193,39 +200,39 @@ class _LegendCard extends StatelessWidget {
                 'Кузнецкая крепость',
                 style: TextStyle(
                   fontFamily: 'Arial',
-                  fontSize: 16,
+                  fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: AppVisuals.of(context).heading,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 10),
               AnimatedSize(
                 duration: const Duration(milliseconds: 360),
                 curve: Curves.easeInOutCubic,
                 alignment: Alignment.topCenter,
                 child: expanded
                     ? const _LegendDetails()
-                    : Padding(
-                        padding: const EdgeInsets.only(top: 2),
+                    : SizedBox(
+                        width: 320,
                         child: Text(
                           'Рассказываем, как деревянный острог превратился в каменный бастион и почему его пушки так и остались мирными...',
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 9,
-                            height: 1.28,
+                            fontSize: 12,
+                            height: 1.17,
                             color: AppVisuals.of(context).body,
                           ),
                         ),
                       ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 15),
               Row(
                 children: [
                   if (!expanded)
                     Expanded(
                       child: SizedBox(
-                        height: 28,
+                        height: 34,
                         child: ElevatedButton(
                           onPressed: onToggle,
                           style: ElevatedButton.styleFrom(
@@ -238,7 +245,7 @@ class _LegendCard extends StatelessWidget {
                             'ЧИТАТЬ',
                             style: TextStyle(
                               fontFamily: 'Russo One',
-                              fontSize: 11,
+                              fontSize: 14,
                             ),
                           ),
                         ),
@@ -261,15 +268,15 @@ class _LegendCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 33),
                   const _Metric(asset: AppAssets.heart, count: '15.6к'),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   _Metric(
                     asset: AppAssets.comment,
                     count: '1200',
                     onTap: onShowComments,
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 6),
                   const _RoundAction(asset: AppAssets.share),
                 ],
               ),
@@ -379,7 +386,8 @@ class _Metric extends StatelessWidget {
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     child: Container(
-      height: 28,
+      width: 76,
+      height: 34,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: AppVisuals.of(context).dark
@@ -389,12 +397,12 @@ class _Metric extends StatelessWidget {
       ),
       child: Row(
         children: [
-          SvgPicture.asset(asset, width: 15, height: 15),
+          SvgPicture.asset(asset, width: 20, height: 20),
           const SizedBox(width: 5),
           Text(
             count,
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 12,
               color: AppVisuals.of(context).heading,
               fontWeight: FontWeight.w700,
             ),
@@ -410,8 +418,8 @@ class _RoundAction extends StatelessWidget {
   final String asset;
   @override
   Widget build(BuildContext context) => Container(
-    width: 28,
-    height: 28,
+    width: 34,
+    height: 34,
     decoration: BoxDecoration(
       color: AppVisuals.of(context).dark
           ? _darkLegendSurface
@@ -426,7 +434,7 @@ class _ShareLegendBanner extends StatelessWidget {
   const _ShareLegendBanner();
   @override
   Widget build(BuildContext context) => Container(
-    height: 48,
+    height: 52,
     padding: const EdgeInsets.symmetric(horizontal: 8),
     decoration: BoxDecoration(
       color: AppVisuals.of(context).dark
@@ -437,8 +445,8 @@ class _ShareLegendBanner extends StatelessWidget {
     child: Row(
       children: [
         Container(
-          width: 34,
-          height: 34,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
             color: AppVisuals.of(context).card,
             shape: BoxShape.circle,
@@ -460,14 +468,14 @@ class _ShareLegendBanner extends StatelessWidget {
           child: Text(
             'Поделитесь своей легендой',
             style: TextStyle(
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
               color: AppVisuals.of(context).heading,
             ),
           ),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
           decoration: BoxDecoration(
             color: AppVisuals.of(context).dark
                 ? _darkAddLegend
@@ -478,7 +486,7 @@ class _ShareLegendBanner extends StatelessWidget {
             'Добавить легенду',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -501,7 +509,8 @@ class _EventsSection extends StatelessWidget {
               'АФИША',
               style: TextStyle(
                 fontFamily: 'UNCAGE',
-                fontSize: 18,
+                fontSize: 22,
+                height: 1,
                 color: AppVisuals.of(context).heading,
                 fontWeight: FontWeight.w700,
               ),
@@ -525,13 +534,13 @@ class _EventsSection extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 19),
       SizedBox(
-        height: 238,
+        height: 200,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: _events.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 10),
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
           itemBuilder: (context, i) => _EventCard(event: _events[i]),
         ),
       ),
@@ -545,7 +554,7 @@ class _EventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 174,
+    width: 166.33,
     child: Container(
       decoration: BoxDecoration(
         color: AppVisuals.of(context).card,
@@ -563,8 +572,8 @@ class _EventCard extends StatelessWidget {
             children: [
               Image.asset(
                 event.asset,
-                width: 174,
-                height: 132,
+                width: 166.33,
+                height: 115,
                 fit: BoxFit.cover,
               ),
               Positioned(
@@ -624,7 +633,7 @@ class _EventCard extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 14, 8, 7),
+            padding: const EdgeInsets.fromLTRB(12, 14, 10, 7),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

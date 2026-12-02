@@ -67,7 +67,13 @@ class _LoginScreenState extends State<LoginScreen> {
             if (AppVisuals.of(context).dark)
               const AppPageBackground()
             else
-              Positioned(child: Image.asset("assets/images/auth/bg_city.png")),
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/backgrounds/light/main.png',
+                  fit: BoxFit.cover,
+                  opacity: const AlwaysStoppedAnimation(.15),
+                ),
+              ),
 
             SafeArea(
               child: SingleChildScrollView(
@@ -77,12 +83,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 37.0),
                       child: Column(
                         children: [
-                          const SizedBox(height: 60),
+                          const SizedBox(height: 77),
 
                           // ЛОГО
-                          AuthTitle(pinkText: "гуляй", blackText: "Город"),
+                          const AuthTitle(
+                            pinkText: 'гуляй',
+                            blackText: 'Город',
+                            fontSize: 43,
+                          ),
 
-                          const SizedBox(height: 47),
+                          const SizedBox(height: 38),
 
                           // ЗАГОЛОВОК
                           const Text(
@@ -98,7 +108,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: TextStyle(color: colors.onSurface),
                           ),
 
-                          const SizedBox(height: 40),
+                          const SizedBox(height: 37),
 
                           // ПОЛЯ (Используем компонент)
                           CustomTextField(
@@ -107,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             controller: _emailController,
                           ),
 
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 18),
 
                           PasswordTextField(
                             hint: "Пароль",
@@ -137,12 +147,16 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               child: Text(
                                 "Забыли пароль?",
-                                style: TextStyle(color: colors.primary),
+                                style: TextStyle(
+                                  color: colors.primary,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w400,
+                                ),
                               ),
                             ),
                           ),
 
-                          const SizedBox(height: 32),
+                          const SizedBox(height: 25),
 
                           // SizedBox(height: 10),
                           BlocBuilder<AuthBloc, AuthState>(
@@ -162,6 +176,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                               return AppButton(
                                 height: 60,
+                                fontSize: 20,
 
                                 text: "ВОЙТИ",
                                 onTap: () {
@@ -200,7 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 19.0),
                       child: Column(
                         children: [
-                          const SizedBox(height: 32),
+                          const SizedBox(height: 19),
 
                           const OrDivider(text: "или войти через"),
 
@@ -209,7 +224,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           // СОЦСЕТИ (Используем компонент)
                           const SocialButtonsRow(),
 
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 8),
 
                           Text.rich(
                             key: const ValueKey('login-sign-up'),
@@ -243,7 +258,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 26),
+                          const SizedBox(height: 20),
 
                           Text.rich(
                             textAlign: TextAlign.center,

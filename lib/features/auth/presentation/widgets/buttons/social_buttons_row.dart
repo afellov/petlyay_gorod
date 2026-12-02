@@ -22,7 +22,7 @@ class SocialButtonsRow extends StatelessWidget {
       children: List.generate(icons.length, (index) {
         return Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: 8.0,
+            horizontal: 6.0,
           ), // Отступы МЕЖДУ кнопками
           child: SocialButton(iconPath: icons[index], borderColor: borderColor),
         );

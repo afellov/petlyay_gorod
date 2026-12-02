@@ -40,7 +40,7 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
         hintStyle: TextStyle(color: colors.onSurfaceVariant),
         prefixIcon: Icon(widget.prefixIcon, color: colors.onSurfaceVariant),
 
-        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(vertical: 20),
 
         suffixIcon: GestureDetector(
           behavior: HitTestBehavior.opaque,

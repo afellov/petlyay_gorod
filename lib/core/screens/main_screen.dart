@@ -4,6 +4,8 @@ import 'package:walk_city/features/home/presentation/screens/home_screen.dart';
 import 'package:walk_city/features/map/presentation/screens/map_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/profile_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/rating_screen.dart';
+import 'package:walk_city/features/profile/presentation/screens/profile_edit_screen.dart';
+import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:walk_city/features/events/presentation/screens/events_screen.dart';
 import 'package:walk_city/features/comments/presentation/screens/comments_screen.dart';
@@ -20,6 +22,7 @@ class _MainScreenState extends State<MainScreen> {
   bool _showEvents = false;
   bool _showRating = false;
   bool _showComments = false;
+  bool _showProfileData = false;
 
   // Список страниц.
   // При переключении индексов в навбаре будет показываться нужная страница
@@ -34,9 +37,15 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop:
-          _currentIndex == 0 && !_showEvents && !_showRating && !_showComments,
+          _currentIndex == 0 &&
+          !_showEvents &&
+          !_showRating &&
+          !_showComments &&
+          !_showProfileData,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _showComments) {
+        if (!didPop && _showProfileData) {
+          setState(() => _showProfileData = false);
+        } else if (!didPop && _showComments) {
           setState(() => _showComments = false);
         } else if (!didPop && _showRating) {
           setState(() => _showRating = false);
@@ -49,7 +58,18 @@ class _MainScreenState extends State<MainScreen> {
       child: Scaffold(
         // Keep the area around the floating island transparent.
         extendBody: true,
-        body: _showComments
+        body: _showProfileData
+            ? ProfileEditScreen(
+                onBack: () => setState(() => _showProfileData = false),
+                onLogout: () => Navigator.of(context, rootNavigator: true)
+                    .pushAndRemoveUntil(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LoginScreen(),
+                      ),
+                      (_) => false,
+                    ),
+              )
+            : _showComments
             ? CommentsScreen(
                 onBack: () => setState(() => _showComments = false),
               )
@@ -73,6 +93,7 @@ class _MainScreenState extends State<MainScreen> {
                   ..._screens.skip(1),
                   ProfileScreen(
                     onShowRating: () => setState(() => _showRating = true),
+                    onEditData: () => setState(() => _showProfileData = true),
                   ),
                 ],
               ),
@@ -85,6 +106,7 @@ class _MainScreenState extends State<MainScreen> {
               _showEvents = false;
               _showRating = false;
               _showComments = false;
+              _showProfileData = false;
             });
           },
         ),
