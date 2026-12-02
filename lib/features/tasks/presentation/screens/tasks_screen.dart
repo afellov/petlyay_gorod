@@ -46,7 +46,7 @@ class _TasksScreenState extends State<TasksScreen> {
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   16,
-                                  20 * scale,
+                                  28 * scale,
                                   16,
                                   23 * scale,
                                 ),

@@ -84,8 +84,8 @@ class MissionBanner extends StatelessWidget {
               ),
             ),
             Positioned(
-              right: 10 * scale,
-              top: 15 * scale,
+              right: 12 * scale,
+              top: 13 * scale,
               width: 152 * scale,
               height: 127 * scale,
               child: Image.asset(MissionArtwork.cat, fit: BoxFit.contain),
@@ -120,13 +120,18 @@ class MissionCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: double.infinity,
     height: 154 * scale,
-    padding: EdgeInsets.all(8 * scale),
+    padding: EdgeInsets.fromLTRB(
+      8 * scale,
+      7 * scale,
+      12 * scale,
+      7 * scale,
+    ),
     decoration: _decoration(context, 10, missionCard: true),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          flex: 10,
+        SizedBox(
+          width: 188 * scale,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: Stack(
@@ -157,8 +162,8 @@ class MissionCard extends StatelessWidget {
           ),
         ),
         SizedBox(width: 12 * scale),
-        Expanded(
-          flex: 10,
+        SizedBox(
+          width: 188 * scale,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
