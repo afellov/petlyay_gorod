@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_button.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_page_first.dart';
@@ -27,8 +28,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final compact = screenHeight < 680;
+    final r = AppResponsive(context);
 
     return Scaffold(
       backgroundColor: isDark ? Colors.black : Colors.white,
@@ -47,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
 
-          SizedBox(height: compact ? 4 : 10),
+          SizedBox(height: r.y(10)),
 
           SafeArea(
             top: false,
@@ -55,12 +55,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(3, (index) {
+                  children: List.generate(_pages.length, (index) {
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      height: 12,
-                      width: _currentPage == index ? 22 : 12,
+                      margin: EdgeInsets.symmetric(horizontal: r.s(3)),
+                      height: r.s(12),
+                      width: _currentPage == index ? r.s(22) : r.s(12),
                       decoration: BoxDecoration(
                         color: _currentPage == index
                             ? const Color(0xFFDC3978)
@@ -71,7 +71,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   }),
                 ),
 
-                SizedBox(height: compact ? 12 : 20),
+                SizedBox(height: r.y(20)),
 
                 OnboardingButton(
                   text: _currentPage == _pages.length - 1 ? "НАЧАТЬ" : "ДАЛЕЕ",
@@ -93,7 +93,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   },
                 ),
 
-                SizedBox(height: compact ? 12 : 20),
+                SizedBox(height: r.y(22)),
               ],
             ),
           ),

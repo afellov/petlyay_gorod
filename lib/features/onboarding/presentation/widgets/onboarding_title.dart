@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 
 class OnboardingTitle extends StatelessWidget {
   final String mainText;
@@ -16,15 +17,14 @@ class OnboardingTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final fontSize = screenWidth < 360 ? 34.0 : (screenWidth < 400 ? 40.0 : 44.0);
+    final r = AppResponsive(context);
 
     final baseStyle = TextStyle(
       fontFamily: 'UNCAGE',
-      fontSize: fontSize,
+      fontSize: r.f(44, min: 30),
       height: 0.96,
       fontWeight: FontWeight.w700,
-      letterSpacing: 0.48,
+      letterSpacing: r.f(0.44),
     );
 
     return Column(

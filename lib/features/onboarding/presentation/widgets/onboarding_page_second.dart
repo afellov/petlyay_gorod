@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_card.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_description.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_title.dart';
-
-// ? добавить еще лапки и позади карточек какую то херь
 
 class OnboardingPageSecond extends StatelessWidget {
   const OnboardingPageSecond({super.key});
@@ -11,16 +10,16 @@ class OnboardingPageSecond extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final compact = MediaQuery.sizeOf(context).height < 720;
+    final r = AppResponsive(context);
 
     return Stack(
       children: [
         Positioned(
-          top: 5,
-          right: -35,
+          top: r.y(5),
+          right: -r.x(35),
           child: SizedBox(
-            height: 205,
-            width: 231,
+            height: r.y(205),
+            width: r.x(231),
             child: Opacity(
               opacity: isDark ? 0.75 : 1.0,
               child: Image.asset(
@@ -35,7 +34,7 @@ class OnboardingPageSecond extends StatelessWidget {
         Positioned(
           left: 0,
           right: 0,
-          top: 55,
+          top: r.y(55),
           child: Opacity(
             opacity: isDark ? 0.90 : 0.30,
             child: Image.asset(
@@ -46,45 +45,50 @@ class OnboardingPageSecond extends StatelessWidget {
         ),
         SafeArea(
           bottom: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: 25,
-              vertical: compact ? 14 : 24,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                OnboardingTitle(
-                  mainText: "город\n",
-                  pinkText: "ждёт тебя",
-                  isCentered: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: r.x(25),
+                  vertical: r.y(22),
                 ),
-                SizedBox(height: compact ? 8 : 12),
-                OnboardingDescription(
-                  text: "Пройди путь и стань частью городского сообщества",
-                  fontSize: compact ? 17 : 20,
-                  fontWeight: FontWeight.w500,
-                  textAlign: TextAlign.start,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OnboardingTitle(
+                      mainText: "город\n",
+                      pinkText: "ждёт тебя",
+                      isCentered: false,
+                    ),
+                    SizedBox(height: r.y(12)),
+                    const OnboardingDescription(
+                      text: "Пройди путь и стань частью городского сообщества",
+                      fontSize: 20,
+                      fontWeight: FontWeight.w500,
+                      textAlign: TextAlign.start,
+                    ),
+                    SizedBox(height: r.y(30)),
+                    const OnboardingCard(
+                      iconPath: "assets/images/onboarding/mapPinArea.png",
+                      title: "Исследуй город",
+                      desc: "Открывай новые места Новокузнецка",
+                    ),
+                    SizedBox(height: r.y(20)),
+                    const OnboardingCard(
+                      iconPath: "assets/images/onboarding/notepad.png",
+                      title: "Выполняй задания",
+                      desc: "Решай загадки, находи подсказки и получай баллы",
+                    ),
+                    SizedBox(height: r.y(20)),
+                    const OnboardingCard(
+                      iconPath: "assets/images/onboarding/gift.png",
+                      title: "Получай награды",
+                      desc: "Обменивай баллы на скидки, мерч и крутые призы",
+                    ),
+                  ],
                 ),
-                SizedBox(height: compact ? 20 : 32),
-                const OnboardingCard(
-                  iconPath: "assets/images/onboarding/mapPinArea.png",
-                  title: "Исследуй город",
-                  desc: "Открывай новые места Новокузнецка",
-                ),
-                SizedBox(height: compact ? 14 : 22),
-                const OnboardingCard(
-                  iconPath: "assets/images/onboarding/notepad.png",
-                  title: "Выполняй задания",
-                  desc: "Решай загадки, находи подсказки и получай баллы",
-                ),
-                SizedBox(height: compact ? 14 : 22),
-                const OnboardingCard(
-                  iconPath: "assets/images/onboarding/gift.png",
-                  title: "Получай награды",
-                  desc: "Обменивай баллы на скидки, мерч и крутые призы",
-                ),
-              ],
+              ),
             ),
           ),
         ),
