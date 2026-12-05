@@ -17,34 +17,42 @@ class OnboardingTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final fontSize = screenWidth < 360 ? 34.0 : (screenWidth < 400 ? 42.0 : 48.0);
+    final fontSize = screenWidth < 360 ? 34.0 : (screenWidth < 400 ? 40.0 : 44.0);
 
-    return Text.rich(
-      TextSpan(
-        style: TextStyle(
-          fontFamily: 'UNCAGE',
-          fontSize: fontSize,
-          height: 0.92,
-          fontWeight: FontWeight.w700,
-        ),
-        children: [
-          TextSpan(
-            text: mainText,
-            style: TextStyle(
+    final baseStyle = TextStyle(
+      fontFamily: 'UNCAGE',
+      fontSize: fontSize,
+      height: 0.96,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.48,
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          isCentered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            mainText.trimRight(),
+            maxLines: 1,
+            style: baseStyle.copyWith(
               color: isDark ? Colors.white : Colors.black,
-              letterSpacing: 0.48,
             ),
           ),
-          TextSpan(
-            text: pinkText,
-            style: const TextStyle(
-              color: Color(0xFFDC3978),
-              letterSpacing: 0.48,
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            pinkText.trim(),
+            maxLines: 1,
+            style: baseStyle.copyWith(
+              color: const Color(0xFFDC3978),
             ),
           ),
-        ],
-      ),
-      textAlign: isCentered ? TextAlign.center : TextAlign.start,
+        ),
+      ],
     );
   }
 }
