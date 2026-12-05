@@ -17,7 +17,7 @@ void main() async {
   await AppThemeController.instance.load();
 
   final pb = PbClient.instance;
-  if (pb.authStore.isValid) {
+  if (!PbClient.previewWithoutServer && pb.authStore.isValid) {
     try {
       await pb.collection('users').authRefresh();
     } catch (_) {
@@ -51,7 +51,9 @@ class MyApp extends StatelessWidget {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: AppThemeController.instance.mode,
-        home: !onboardingCompleted
+        home: PbClient.previewWithoutServer
+            ? const MainScreen()
+            : !onboardingCompleted
             ? const OnboardingScreen()
             : PbClient.instance.authStore.isValid
             ? const MainScreen()

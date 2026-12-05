@@ -4,6 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class PbClient {
   static late final PocketBase instance;
+  static const previewWithoutServer = bool.fromEnvironment(
+    'SKIP_AUTH',
+    defaultValue: false,
+  );
   static const baseUrl = String.fromEnvironment(
     'POCKETBASE_URL',
     defaultValue: 'http://127.0.0.1:8090',
@@ -11,7 +15,26 @@ class PbClient {
   static const _authKey = 'pb_auth';
   static final FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
-  static Future<void> init() async {
+  static Future<void> init({bool previewMode = previewWithoutServer}) async {
+    if (previewMode) {
+      final previewStore = AuthStore()
+        ..save(
+          'preview-token',
+          RecordModel({
+            'id': 'preview_user_001',
+            'collectionId': '_pb_users_auth_',
+            'collectionName': 'users',
+            'name': 'Алексей Петров',
+            'email': 'alexey@novokuznetsk.ru',
+            'phone': '+79991234567',
+            'points_balance': 1250,
+            'tasks_completed': 14,
+            'kilometers_walked': 28.4,
+          }),
+        );
+      instance = PocketBase(baseUrl, authStore: previewStore);
+      return;
+    }
     final preferences = await SharedPreferences.getInstance();
     var initialAuth = await _secureStorage.read(key: _authKey);
     if (initialAuth == null) {
