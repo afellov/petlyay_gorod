@@ -73,7 +73,8 @@ class CustomBottomNavBar extends StatelessWidget {
                     return LiquidGlass(
                       borderRadius: BorderRadius.circular(r.s(50)),
                       fillColor: islandFill,
-                      frostBlur: 6.0,
+                      frostBlur: 14.0,
+                      refraction: true,
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x20000000),

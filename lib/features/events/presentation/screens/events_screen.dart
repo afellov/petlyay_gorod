@@ -409,11 +409,11 @@ class _FilterIcon extends StatelessWidget {
     final visuals = AppVisuals.of(context);
     final fillColor = selected
         ? visuals.dark
-              ? const Color(0xFF4D2639).withValues(alpha: 0.85)
-              : const Color(0xFFFCEAF1).withValues(alpha: 0.90)
+              ? const Color(0xFF4D2639).withValues(alpha: 0.70)
+              : const Color(0xFFFCEAF1).withValues(alpha: 0.80)
         : visuals.dark
-        ? const Color(0xFF1F1A20).withValues(alpha: 0.78)
-        : Colors.white.withValues(alpha: 0.86);
+        ? const Color(0xFF1F1A20).withValues(alpha: 0.70)
+        : Colors.white.withValues(alpha: 0.80);
 
     return SizedBox(
       width: r.x(50),
@@ -421,10 +421,8 @@ class _FilterIcon extends StatelessWidget {
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(15)),
         fillColor: fillColor,
-        frostBlur: 4.0,
-        boxShadow: visuals.dark
-            ? null
-            : [BoxShadow(color: visuals.shadow, blurRadius: 4)],
+        frostBlur: 5.5,
+        refraction: false,
         child: Center(
           child: SvgPicture.asset(
             icon,
@@ -457,21 +455,19 @@ class _FilterPill extends StatelessWidget {
     final visuals = AppVisuals.of(context);
     final fillColor = selected
         ? visuals.dark
-              ? const Color(0xFF4D2639).withValues(alpha: 0.85)
-              : const Color(0xFFFAE1EA).withValues(alpha: 0.88)
+              ? const Color(0xFF4D2639).withValues(alpha: 0.70)
+              : const Color(0xFFFAE1EA).withValues(alpha: 0.70)
         : visuals.dark
-        ? const Color(0xFF1F1A20).withValues(alpha: 0.78)
-        : Colors.white.withValues(alpha: 0.86);
+        ? const Color(0xFF1F1A20).withValues(alpha: 0.70)
+        : Colors.white.withValues(alpha: 0.70);
 
     return SizedBox(
       height: r.y(32),
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(10)),
         fillColor: fillColor,
-        frostBlur: 4.0,
-        boxShadow: visuals.dark
-            ? null
-            : [BoxShadow(color: visuals.shadow, blurRadius: 4)],
+        frostBlur: 5.5,
+        refraction: false,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: r.x(10)),
           child: Center(child: child),

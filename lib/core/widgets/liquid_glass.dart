@@ -2,32 +2,48 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-/// Figma Liquid Glass surface with outer-only drop shadow (showShadowBehindNode: false),
-/// isolated backdrop frost so animations stay smooth, and -45 deg specular rim.
+/// Figma Liquid Glass surface matching exported Glass presets:
+/// - Filter pills: refraction 0, depth 1, frost 15, light -45 deg 80%, no behind-node shadow.
+/// - Navigation island: refraction 100, depth 100, dispersion 100, frost 46, light -45 deg 80%.
+///
+/// Drop shadow is rendered via [foregroundPainter] strictly outside [borderRadius]
+/// AFTER [BackdropFilter] so dark shadows are never pulled inward by the blur.
 class LiquidGlass extends StatelessWidget {
   const LiquidGlass({
     super.key,
     required this.borderRadius,
     required this.fillColor,
     required this.child,
-    this.frostBlur = 6.0,
+    this.frostBlur = 14.0,
+    this.refraction = true,
     this.boxShadow,
   });
 
   final BorderRadius borderRadius;
   final Color fillColor;
   final double frostBlur;
+  final bool refraction;
   final List<BoxShadow>? boxShadow;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final highlightTop = Colors.white.withValues(alpha: isDark ? 0.22 : 0.78);
-    final highlightBottom = Colors.white.withValues(alpha: isDark ? 0.08 : 0.36);
+    final topRimAlpha = isDark
+        ? (refraction ? 0.34 : 0.18)
+        : (refraction ? 0.92 : 0.72);
+    final bottomRimAlpha = isDark
+        ? (refraction ? 0.16 : 0.08)
+        : (refraction ? 0.60 : 0.35);
+    final midRimAlpha = isDark
+        ? 0.06
+        : (refraction ? 0.12 : 0.08);
+    final borderOutline = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : Colors.black.withValues(alpha: 0.06);
 
     return CustomPaint(
-      painter: boxShadow != null && boxShadow!.isNotEmpty
+      foregroundPainter: boxShadow != null && boxShadow!.isNotEmpty
           ? _OuterShadowPainter(
               borderRadius: borderRadius,
               shadows: boxShadow!,
@@ -38,45 +54,59 @@ class LiquidGlass extends StatelessWidget {
         child: Stack(
           fit: StackFit.passthrough,
           children: [
-            Positioned.fill(
-              child: RepaintBoundary(
-                child: frostBlur > 0
-                    ? BackdropFilter(
-                        filter: ImageFilter.blur(
-                          sigmaX: frostBlur,
-                          sigmaY: frostBlur,
-                        ),
-                        child: const SizedBox.expand(),
-                      )
-                    : const SizedBox.expand(),
+            if (frostBlur > 0)
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(
+                      sigmaX: frostBlur,
+                      sigmaY: frostBlur,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
               ),
-            ),
             Positioned.fill(
               child: IgnorePointer(
-                child: CustomPaint(
-                  foregroundPainter: _LiquidGlassRimPainter(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: fillColor,
                     borderRadius: borderRadius,
-                    topColor: highlightTop,
-                    midColor: Colors.white.withValues(
-                      alpha: isDark ? 0.04 : 0.16,
-                    ),
-                    bottomColor: highlightBottom,
                   ),
+                ),
+              ),
+            ),
+            if (refraction)
+              Positioned.fill(
+                child: IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: fillColor,
                       borderRadius: borderRadius,
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Colors.white.withValues(alpha: isDark ? 0.06 : 0.24),
+                          Colors.white.withValues(alpha: isDark ? 0.09 : 0.28),
                           Colors.transparent,
-                          Colors.white.withValues(alpha: isDark ? 0.02 : 0.10),
+                          Colors.white.withValues(alpha: isDark ? 0.04 : 0.14),
                         ],
                         stops: const [0.0, 0.45, 1.0],
                       ),
                     ),
+                  ),
+                ),
+              ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _LiquidGlassRimPainter(
+                    borderRadius: borderRadius,
+                    topColor: Colors.white.withValues(alpha: topRimAlpha),
+                    midColor: isDark
+                        ? Colors.white.withValues(alpha: midRimAlpha)
+                        : borderOutline,
+                    bottomColor: Colors.white.withValues(alpha: bottomRimAlpha),
+                    strokeWidth: refraction ? 1.5 : 1.0,
                   ),
                 ),
               ),
@@ -89,8 +119,8 @@ class LiquidGlass extends StatelessWidget {
   }
 }
 
-/// Paints drop shadows strictly outside [borderRadius] so shadows never darken
-/// translucent glass surfaces.
+/// Draws drop shadow strictly OUTSIDE [borderRadius] AFTER backdrop blur,
+/// eliminating dark inner vignette bleeding inside translucent glass.
 class _OuterShadowPainter extends CustomPainter {
   const _OuterShadowPainter({
     required this.borderRadius,
@@ -132,25 +162,27 @@ class _LiquidGlassRimPainter extends CustomPainter {
     required this.topColor,
     required this.midColor,
     required this.bottomColor,
+    required this.strokeWidth,
   });
 
   final BorderRadius borderRadius;
   final Color topColor;
   final Color midColor;
   final Color bottomColor;
+  final double strokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rrect = borderRadius.toRRect(rect).deflate(0.6);
+    final rrect = borderRadius.toRRect(rect).deflate(strokeWidth * 0.5);
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
+      ..strokeWidth = strokeWidth
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [topColor, midColor, bottomColor],
-        stops: const [0.0, 0.5, 1.0],
+        stops: const [0.0, 0.48, 1.0],
       ).createShader(rect);
     canvas.drawRRect(rrect, paint);
   }
@@ -159,5 +191,6 @@ class _LiquidGlassRimPainter extends CustomPainter {
   bool shouldRepaint(_LiquidGlassRimPainter oldDelegate) =>
       oldDelegate.borderRadius != borderRadius ||
       oldDelegate.topColor != topColor ||
-      oldDelegate.bottomColor != bottomColor;
+      oldDelegate.bottomColor != bottomColor ||
+      oldDelegate.strokeWidth != strokeWidth;
 }

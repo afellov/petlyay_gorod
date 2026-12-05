@@ -290,12 +290,9 @@ class _LegendSection extends StatelessWidget {
               child: IgnorePointer(
                 child: Opacity(
                   opacity: 0.40,
-                  child: Transform.flip(
-                    flipX: true,
-                    child: Image.asset(
-                      AppAssets.legendCross,
-                      fit: BoxFit.contain,
-                    ),
+                  child: Image.asset(
+                    AppAssets.legendCross,
+                    fit: BoxFit.contain,
                   ),
                 ),
               ),
