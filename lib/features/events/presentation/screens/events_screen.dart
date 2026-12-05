@@ -184,51 +184,41 @@ class _EventsScreenState extends State<EventsScreen> {
                                                 width: _expandedIndex == index
                                                     ? constraints.maxWidth
                                                     : itemWidth,
-                                                child: AnimatedSize(
+                                                child: AnimatedCrossFade(
                                                   duration: const Duration(
-                                                    milliseconds: 300,
+                                                    milliseconds: 170,
                                                   ),
-                                                  curve: Curves.easeOutCubic,
-                                                  alignment: Alignment.topCenter,
-                                                  child: AnimatedSwitcher(
-                                                    duration: const Duration(
-                                                      milliseconds: 220,
+                                                  sizeCurve: Curves.easeOut,
+                                                  crossFadeState:
+                                                      _expandedIndex == index
+                                                      ? CrossFadeState
+                                                            .showSecond
+                                                      : CrossFadeState
+                                                            .showFirst,
+                                                  firstChild: GestureDetector(
+                                                    onTap: () => setState(
+                                                      () =>
+                                                          _expandedIndex =
+                                                              index,
                                                     ),
-                                                    child:
-                                                        _expandedIndex == index
-                                                        ? _ExpandedEventCard(
-                                                            key: ValueKey(
-                                                              'exp_$index',
-                                                            ),
-                                                            event:
-                                                                events[index],
-                                                            r: r,
-                                                            onCollapse: () =>
-                                                                setState(
-                                                                  () =>
-                                                                      _expandedIndex =
-                                                                          null,
-                                                                ),
-                                                            onOpenMap:
-                                                                widget.onOpenMap,
-                                                          )
-                                                        : GestureDetector(
-                                                            key: ValueKey(
-                                                              'col_$index',
-                                                            ),
-                                                            onTap: () => setState(
+                                                    child: _EventListCard(
+                                                      event: events[index],
+                                                      r: r,
+                                                    ),
+                                                  ),
+                                                  secondChild:
+                                                      _ExpandedEventCard(
+                                                        event: events[index],
+                                                        r: r,
+                                                        onCollapse: () =>
+                                                            setState(
                                                               () =>
                                                                   _expandedIndex =
-                                                                      index,
+                                                                      null,
                                                             ),
-                                                            child:
-                                                                _EventListCard(
-                                                                  event:
-                                                                      events[index],
-                                                                  r: r,
-                                                                ),
-                                                          ),
-                                                  ),
+                                                        onOpenMap:
+                                                            widget.onOpenMap,
+                                                      ),
                                                 ),
                                               ),
                                           ],
@@ -419,9 +409,11 @@ class _FilterIcon extends StatelessWidget {
     final visuals = AppVisuals.of(context);
     final fillColor = selected
         ? visuals.dark
-              ? const Color(0xFF4D2639).withValues(alpha: 0.70)
-              : const Color(0xFFFCEAF1).withValues(alpha: 0.80)
-        : visuals.card.withValues(alpha: visuals.dark ? 0.70 : 0.80);
+              ? const Color(0xFF4D2639).withValues(alpha: 0.85)
+              : const Color(0xFFFCEAF1).withValues(alpha: 0.90)
+        : visuals.dark
+        ? const Color(0xFF1F1A20).withValues(alpha: 0.78)
+        : Colors.white.withValues(alpha: 0.86);
 
     return SizedBox(
       width: r.x(50),
@@ -429,7 +421,7 @@ class _FilterIcon extends StatelessWidget {
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(15)),
         fillColor: fillColor,
-        frostBlur: 10.0,
+        frostBlur: 4.0,
         boxShadow: visuals.dark
             ? null
             : [BoxShadow(color: visuals.shadow, blurRadius: 4)],
@@ -465,16 +457,18 @@ class _FilterPill extends StatelessWidget {
     final visuals = AppVisuals.of(context);
     final fillColor = selected
         ? visuals.dark
-              ? const Color(0xFF4D2639).withValues(alpha: 0.70)
-              : const Color(0xFFFAE1EA).withValues(alpha: 0.70)
-        : visuals.card.withValues(alpha: 0.70);
+              ? const Color(0xFF4D2639).withValues(alpha: 0.85)
+              : const Color(0xFFFAE1EA).withValues(alpha: 0.88)
+        : visuals.dark
+        ? const Color(0xFF1F1A20).withValues(alpha: 0.78)
+        : Colors.white.withValues(alpha: 0.86);
 
     return SizedBox(
       height: r.y(32),
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(10)),
         fillColor: fillColor,
-        frostBlur: 10.0,
+        frostBlur: 4.0,
         boxShadow: visuals.dark
             ? null
             : [BoxShadow(color: visuals.shadow, blurRadius: 4)],
@@ -598,7 +592,6 @@ class _EventListCard extends StatelessWidget {
 
 class _ExpandedEventCard extends StatelessWidget {
   const _ExpandedEventCard({
-    super.key,
     required this.event,
     required this.r,
     required this.onCollapse,

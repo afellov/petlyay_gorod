@@ -73,10 +73,10 @@ class CustomBottomNavBar extends StatelessWidget {
                     return LiquidGlass(
                       borderRadius: BorderRadius.circular(r.s(50)),
                       fillColor: islandFill,
-                      frostBlur: 22.0,
+                      frostBlur: 6.0,
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x25000000),
+                          color: Color(0x20000000),
                           offset: Offset(0, 1),
                           blurRadius: 9.4,
                           spreadRadius: 1,
@@ -87,7 +87,7 @@ class CustomBottomNavBar extends StatelessWidget {
                         children: [
                           if (currentIndex >= 0 && currentIndex < _items.length)
                             AnimatedPositioned(
-                              duration: const Duration(milliseconds: 260),
+                              duration: const Duration(milliseconds: 180),
                               curve: Curves.easeOutCubic,
                               left: pillLeft,
                               top: 3.0,
@@ -118,7 +118,7 @@ class CustomBottomNavBar extends StatelessWidget {
                                       data: _items[index],
                                       selected: currentIndex == index,
                                       inactiveColor: inactiveColor,
-                                      iconSize: r.s(26),
+                                      iconSize: r.s(20),
                                       fontSize: r.f(10, min: 9),
                                       gap: r.y(2),
                                       onTap: () => onTap(index),
@@ -223,8 +223,8 @@ class _NavItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SizedBox(
-                width: iconSize,
-                height: iconSize,
+                width: 24,
+                height: 24,
                 child: Center(
                   child: SvgPicture.asset(
                     data.asset,
@@ -235,20 +235,17 @@ class _NavItem extends StatelessWidget {
                 ),
               ),
               SizedBox(height: gap),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 180),
+              Text(
+                data.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Arial',
                   fontSize: fontSize,
                   height: 1.15,
                   fontWeight: FontWeight.w700,
                   color: color,
-                ),
-                child: Text(
-                  data.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
                 ),
               ),
             ],

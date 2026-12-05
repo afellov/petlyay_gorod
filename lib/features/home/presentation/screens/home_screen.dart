@@ -221,6 +221,7 @@ class _LegendSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
+    final photoHeight = r.isWide ? 196.0 : r.y(161);
     return Column(
       children: [
         Padding(
@@ -268,14 +269,53 @@ class _LegendSection extends StatelessWidget {
           ),
         ),
         SizedBox(height: r.y(14)),
-        _LegendCard(
-          r: r,
-          expanded: expanded,
-          liked: liked,
-          onLike: onLike,
-          onShare: onShare,
-          onToggle: onToggle,
-          onShowComments: onShowComments,
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            _LegendCard(
+              r: r,
+              photoHeight: photoHeight,
+              expanded: expanded,
+              liked: liked,
+              onLike: onLike,
+              onShare: onShare,
+              onToggle: onToggle,
+              onShowComments: onShowComments,
+            ),
+            Positioned(
+              left: -r.x(7),
+              top: -r.y(29),
+              width: r.x(81.5),
+              height: r.y(66.5),
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.40,
+                  child: Transform.flip(
+                    flipX: true,
+                    child: Image.asset(
+                      AppAssets.legendCross,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: -r.x(10),
+              top: photoHeight - r.y(36),
+              width: r.x(79),
+              height: r.y(66.5),
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.40,
+                  child: Image.asset(
+                    AppAssets.legendCross,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -285,6 +325,7 @@ class _LegendSection extends StatelessWidget {
 class _LegendCard extends StatelessWidget {
   const _LegendCard({
     required this.r,
+    required this.photoHeight,
     required this.expanded,
     required this.liked,
     required this.onLike,
@@ -294,6 +335,7 @@ class _LegendCard extends StatelessWidget {
   });
 
   final AppResponsive r;
+  final double photoHeight;
   final bool expanded;
   final bool liked;
   final VoidCallback onLike;
@@ -304,7 +346,6 @@ class _LegendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
-    final photoHeight = r.isWide ? 196.0 : r.y(161);
 
     return Container(
       decoration: BoxDecoration(
@@ -381,36 +422,6 @@ class _LegendCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: -r.x(7),
-                    top: -r.y(22),
-                    width: r.x(81.5),
-                    height: r.y(66.5),
-                    child: IgnorePointer(
-                      child: Opacity(
-                        opacity: 0.45,
-                        child: Image.asset(
-                          AppAssets.legendCross,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: -r.x(12),
-                    bottom: -r.y(24),
-                    width: r.x(79),
-                    height: r.y(66.5),
-                    child: IgnorePointer(
-                      child: Opacity(
-                        opacity: 0.45,
-                        child: Image.asset(
-                          AppAssets.legendCross,
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
               Padding(
@@ -433,66 +444,42 @@ class _LegendCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: r.y(10)),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 360),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.topCenter,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 240),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: (child, anim) => FadeTransition(
-                          opacity: anim,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, 0.04),
-                              end: Offset.zero,
-                            ).animate(anim),
-                            child: child,
-                          ),
+                    AnimatedCrossFade(
+                      duration: const Duration(milliseconds: 180),
+                      sizeCurve: Curves.easeOut,
+                      crossFadeState: expanded
+                          ? CrossFadeState.showSecond
+                          : CrossFadeState.showFirst,
+                      firstChild: Text(
+                        'Рассказываем, как деревянный острог превратился в каменный бастион и почему его пушки так и остались мирными...',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Arial',
+                          fontSize: r.f(12, min: 11),
+                          height: 16 / 12,
+                          color: visuals.body,
                         ),
-                        child: expanded
-                            ? _LegendDetails(
-                                key: const ValueKey('expanded'),
-                                r: r,
-                              )
-                            : Text(
-                                'Рассказываем, как деревянный острог превратился в каменный бастион и почему его пушки так и остались мирными...',
-                                key: const ValueKey('collapsed'),
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: 'Arial',
-                                  fontSize: r.f(12, min: 11),
-                                  height: 16 / 12,
-                                  color: visuals.body,
-                                ),
-                              ),
                       ),
+                      secondChild: _LegendDetails(r: r),
                     ),
                     SizedBox(height: r.y(16)),
                     Row(
                       children: [
                         if (expanded) ...[
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 240),
-                            transitionBuilder: (child, anim) =>
-                                FadeTransition(opacity: anim, child: child),
-                            child: SizedBox(
-                              key: const ValueKey('btn_collapse'),
-                              width: r.s(34),
-                              height: r.s(34),
-                              child: IconButton(
-                                onPressed: onToggle,
-                                padding: EdgeInsets.zero,
-                                style: IconButton.styleFrom(
-                                  backgroundColor: visuals.reward,
-                                  foregroundColor: _pink,
-                                ),
-                                icon: Icon(
-                                  Icons.keyboard_arrow_up_rounded,
-                                  size: r.s(22),
-                                ),
+                          SizedBox(
+                            width: r.s(34),
+                            height: r.s(34),
+                            child: IconButton(
+                              onPressed: onToggle,
+                              padding: EdgeInsets.zero,
+                              style: IconButton.styleFrom(
+                                backgroundColor: visuals.reward,
+                                foregroundColor: _pink,
+                              ),
+                              icon: Icon(
+                                Icons.keyboard_arrow_up_rounded,
+                                size: r.s(22),
                               ),
                             ),
                           ),
@@ -578,7 +565,7 @@ class _LegendCard extends StatelessWidget {
 }
 
 class _LegendDetails extends StatelessWidget {
-  const _LegendDetails({super.key, required this.r});
+  const _LegendDetails({required this.r});
 
   final AppResponsive r;
 
