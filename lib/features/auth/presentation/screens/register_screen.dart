@@ -134,15 +134,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Image.asset(
                   'assets/images/auth/bg_top.png',
                   fit: BoxFit.cover,
+                  opacity: const AlwaysStoppedAnimation(.3),
                 ),
               ),
 
             SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: 37),
                 child: Column(
                   children: [
-                    const SizedBox(height: 45),
+                    const SizedBox(height: 27),
 
                     const AuthTitle(
                       pinkText: "",
@@ -155,7 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       "и начинай исследовать!",
                       style: TextStyle(fontSize: 16),
                     ),
-                    const SizedBox(height: 37),
+                    const SizedBox(height: 26),
 
                     // ПОЛЯ ВВОДА
                     CustomTextField(
@@ -164,7 +165,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _nameController,
                     ),
 
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
 
                     CustomTextField(
                       hint: "Email или телефон",
@@ -172,7 +173,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _emailController,
                     ),
 
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
 
                     // На экране логина:
                     PasswordTextField(
@@ -181,7 +182,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _passwordController,
                     ),
 
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
 
                     // На экране логина:
                     PasswordTextField(
@@ -190,7 +191,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _passwordConfirmController,
                     ),
 
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
 
                     // ЧЕКБОКС (Используем компонент)
                     Row(
@@ -204,18 +205,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(width: 12),
 
                         Expanded(
-                          child: Text(
-                            "Я принимаю условия пользовательского соглашения",
-                            style: TextStyle(
-                              color: colors.onSurfaceVariant,
-                              fontSize: 12,
+                          child: Text.rich(
+                            TextSpan(
+                              style: TextStyle(
+                                color: colors.onSurfaceVariant,
+                                fontSize: 12,
+                              ),
+                              children: [
+                                const TextSpan(text: 'Я принимаю условия\n'),
+                                TextSpan(
+                                  text: 'пользовательского соглашения',
+                                  style: TextStyle(color: colors.primary),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 30),
 
                     BlocBuilder<AuthBloc, AuthState>(
                       builder: (context, state) => state is AuthLoading
@@ -229,6 +238,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             )
                           : AppButton(
                               height: 60,
+                              fontSize: 18,
                               text: 'ЗАРЕГИСТРИРОВАТЬСЯ',
                               onTap: () => _submitRegistration(context),
                             ),

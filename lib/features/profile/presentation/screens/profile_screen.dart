@@ -4,7 +4,6 @@ import 'package:walk_city/core/widgets/custom_app_bar.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/profile_avatar_edit_screen.dart';
-import 'package:walk_city/features/profile/presentation/screens/profile_edit_screen.dart';
 import 'package:walk_city/features/profile/presentation/widgets/profile_action_buttons.dart';
 import 'package:walk_city/features/profile/presentation/widgets/profile_avatar_header.dart';
 import 'package:walk_city/features/profile/presentation/widgets/profile_stats_card.dart';
@@ -12,9 +11,14 @@ import 'package:walk_city/features/profile/presentation/widgets/rating_widgets.d
 import 'package:walk_city/features/qr/presentation/screens/qr_placeholder_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, required this.onShowRating});
+  const ProfileScreen({
+    super.key,
+    required this.onShowRating,
+    required this.onEditData,
+  });
 
   final VoidCallback onShowRating;
+  final VoidCallback onEditData;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -89,8 +93,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ProfileActionButtons(
                           onEditPhoto: () =>
                               _open(const ProfileAvatarEditScreen()),
-                          onEditData: () =>
-                              _open(ProfileEditScreen(name: name)),
+                          onEditData: widget.onEditData,
                           onQr: () => _open(const QrPlaceholderScreen()),
                           onSupport: () =>
                               ScaffoldMessenger.of(context).showSnackBar(

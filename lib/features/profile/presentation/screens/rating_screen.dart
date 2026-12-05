@@ -27,19 +27,29 @@ class RatingScreen extends StatelessWidget {
                     children: [
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: IconButton.filledTonal(
-                          onPressed: onBack,
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-                          style: IconButton.styleFrom(
-                            backgroundColor: visuals.card,
-                            foregroundColor: visuals.heading,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(7),
+                        child: Material(
+                          color: visuals.dark
+                              ? const Color(0xFF2D2530)
+                              : Colors.white,
+                          borderRadius: BorderRadius.circular(6),
+                          elevation: visuals.dark ? 0 : 2,
+                          shadowColor: Colors.black.withValues(alpha: .25),
+                          child: InkWell(
+                            onTap: onBack,
+                            borderRadius: BorderRadius.circular(6),
+                            child: SizedBox(
+                              width: 32,
+                              height: 32,
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 20,
+                                color: visuals.heading,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 8),
                       const RatingPodium(),
                       const SizedBox(height: 16),
                       for (final entry in ratingOthers) ...[
@@ -84,7 +94,15 @@ class _RatingRow extends StatelessWidget {
         border: currentUser
             ? Border.all(color: ratingAccent.withValues(alpha: .65))
             : null,
-        boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
+        boxShadow: currentUser
+            ? [
+                BoxShadow(
+                  color: ratingAccent.withValues(alpha: .5),
+                  blurRadius: 6,
+                  spreadRadius: 2,
+                ),
+              ]
+            : [BoxShadow(color: visuals.shadow, blurRadius: 4)],
       ),
       child: Row(
         children: [
