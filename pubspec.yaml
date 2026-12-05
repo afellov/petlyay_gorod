@@ -80,6 +80,7 @@ flutter:
     - assets/images/navigation/
     - assets/images/backgrounds/light/
     - assets/images/backgrounds/dark/
+    - assets/images/backgrounds/elements/
     - assets/vectors/
     - assets/vectors/ui/
 

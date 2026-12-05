@@ -62,7 +62,7 @@ class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: isDark
-          ? AppVisuals.darkBase
+          ? AppVisuals.darkPage
           : const Color(0xFFFFFFFF),
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
