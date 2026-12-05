@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
@@ -5,6 +7,7 @@ import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
 import 'package:walk_city/core/widgets/liquid_glass.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 import 'package:walk_city/features/events/data/event_data.dart';
 
 class EventsScreen extends StatefulWidget {
@@ -53,6 +56,9 @@ class _EventsScreenState extends State<EventsScreen> {
     final visuals = AppVisuals.of(context);
     final events = _filteredEvents;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final barHeight = r.y(64).clamp(56.0, 64.0);
+    final navTop = math.max(bottomInset, r.y(16)) + barHeight;
+    final scrollBottomPad = navTop + r.y(12);
     final horizontalPad = (r.screenWidth * 0.04).clamp(r.x(20), 36.0);
     final twoColumns = r.screenWidth >= 740;
 
@@ -91,9 +97,9 @@ class _EventsScreenState extends State<EventsScreen> {
                           Padding(
                             padding: EdgeInsets.fromLTRB(
                               horizontalPad,
-                              r.y(18),
+                              r.y(22),
                               horizontalPad,
-                              _showSearch ? r.y(10) : r.y(20),
+                              _showSearch ? r.y(10) : r.y(22),
                             ),
                             child: _EventFilters(
                               r: r,
@@ -163,7 +169,7 @@ class _EventsScreenState extends State<EventsScreen> {
                                       horizontalPad,
                                       0,
                                       horizontalPad,
-                                      r.y(112) + bottomInset,
+                                      scrollBottomPad,
                                     ),
                                     child: LayoutBuilder(
                                       builder: (context, constraints) {
@@ -184,18 +190,11 @@ class _EventsScreenState extends State<EventsScreen> {
                                                 width: _expandedIndex == index
                                                     ? constraints.maxWidth
                                                     : itemWidth,
-                                                child: AnimatedCrossFade(
-                                                  duration: const Duration(
-                                                    milliseconds: 170,
-                                                  ),
-                                                  sizeCurve: Curves.easeOut,
-                                                  crossFadeState:
-                                                      _expandedIndex == index
-                                                      ? CrossFadeState
-                                                            .showSecond
-                                                      : CrossFadeState
-                                                            .showFirst,
-                                                  firstChild: GestureDetector(
+                                                child: SmoothExpandSwitcher(
+                                                  expanded:
+                                                      _expandedIndex == index,
+                                                  collapsedChild: PressScale(
+                                                    pressedScale: 0.985,
                                                     onTap: () => setState(
                                                       () =>
                                                           _expandedIndex =
@@ -206,7 +205,7 @@ class _EventsScreenState extends State<EventsScreen> {
                                                       r: r,
                                                     ),
                                                   ),
-                                                  secondChild:
+                                                  expandedChild:
                                                       _ExpandedEventCard(
                                                         event: events[index],
                                                         r: r,

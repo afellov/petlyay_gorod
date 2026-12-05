@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/widgets/liquid_glass.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 
 class CustomBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -88,8 +90,8 @@ class CustomBottomNavBar extends StatelessWidget {
                         children: [
                           if (currentIndex >= 0 && currentIndex < _items.length)
                             AnimatedPositioned(
-                              duration: const Duration(milliseconds: 180),
-                              curve: Curves.easeOutCubic,
+                              duration: const Duration(milliseconds: 300),
+                              curve: kFluidCurve,
                               left: pillLeft,
                               top: 3.0,
                               width: slotWidth,
@@ -149,40 +151,64 @@ class _NavBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final fadeBase = isDark ? const Color(0xFF151216) : Colors.white;
+    const bandCount = 8;
 
     return IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  fadeBase.withValues(alpha: 0.0),
-                  fadeBase.withValues(alpha: 0.50),
-                  fadeBase.withValues(alpha: 0.82),
-                ],
-                stops: const [0.0, 0.55, 1.0],
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 84,
-            child: Opacity(
-              opacity: isDark ? 0.35 : 0.65,
-              child: Image.asset(
-                'assets/images/navigation/nav_decoration.png',
-                repeat: ImageRepeat.repeatX,
-                alignment: Alignment.bottomCenter,
-              ),
-            ),
-          ),
-        ],
+      child: RepaintBoundary(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final height = constraints.maxHeight;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                for (var band = 0; band < bandCount; band++)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: height * band / bandCount,
+                    height: height / bandCount + 1,
+                    child: ClipRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(
+                          sigmaX: 4.8 * (band + 0.5) / bandCount,
+                          sigmaY: 4.8 * (band + 0.5) / bandCount,
+                        ),
+                        child: const ColoredBox(color: Colors.transparent),
+                      ),
+                    ),
+                  ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        fadeBase.withValues(alpha: 0.0),
+                        fadeBase.withValues(alpha: 0.36),
+                        fadeBase.withValues(alpha: 0.65),
+                      ],
+                      stops: const [0.0, 0.55, 1.0],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 84,
+                  child: Opacity(
+                    opacity: isDark ? 0.38 : 0.68,
+                    child: Image.asset(
+                      'assets/images/navigation/nav_decoration.png',
+                      repeat: ImageRepeat.repeatX,
+                      alignment: Alignment.bottomCenter,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

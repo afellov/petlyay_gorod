@@ -6,6 +6,7 @@ import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 import 'package:walk_city/features/events/data/event_data.dart';
 
 const _pink = AppVisuals.accent;
@@ -113,6 +114,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final r = AppResponsive(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final barHeight = r.y(64).clamp(56.0, 64.0);
+    final navTop = math.max(bottomInset, r.y(16)) + barHeight;
+    final scrollBottomPad = navTop + r.y(12);
     final horizontalPad = (r.screenWidth * 0.04).clamp(r.x(16), 36.0);
     final legendBlock = Column(
       mainAxisSize: MainAxisSize.min,
@@ -153,9 +157,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
                             horizontalPad,
-                            r.y(22),
+                            r.y(23),
                             horizontalPad,
-                            r.y(112) + bottomInset,
+                            scrollBottomPad,
                           ),
                           child: r.isWide
                               ? Row(
@@ -222,56 +226,61 @@ class _LegendSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final photoHeight = r.isWide ? 196.0 : r.y(161);
-    return Column(
+    final headerHeight = r.y(54);
+    return Stack(
+      clipBehavior: Clip.none,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: r.x(6)),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'ЛЕГЕНДА ДНЯ',
-                  style: TextStyle(
-                    fontFamily: 'UNCAGE',
-                    fontSize: r.f(22, min: 18),
-                    height: 1.05,
-                    letterSpacing: r.f(0.66),
-                    color: visuals.heading,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              SizedBox(width: r.x(8)),
-              Flexible(
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: r.x(10),
-                    vertical: r.y(5),
-                  ),
-                  decoration: BoxDecoration(
-                    color: visuals.pill,
-                    borderRadius: BorderRadius.circular(r.s(50)),
-                  ),
-                  child: Text(
-                    'Сменится через: 12ч. 32мин.',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Arial',
-                      color: _pink,
-                      fontSize: r.f(12, min: 10),
-                      fontWeight: FontWeight.w700,
+        Column(
+          children: [
+            SizedBox(
+              height: headerHeight,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(width: r.x(6)),
+                  Expanded(
+                    child: Text(
+                      'ЛЕГЕНДА ДНЯ',
+                      style: TextStyle(
+                        fontFamily: 'UNCAGE',
+                        fontSize: r.f(22, min: 18),
+                        height: 1.05,
+                        letterSpacing: r.f(0.66),
+                        color: visuals.heading,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
+                  SizedBox(width: r.x(8)),
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        height: r.y(24),
+                        padding: EdgeInsets.symmetric(horizontal: r.x(10)),
+                        decoration: BoxDecoration(
+                          color: visuals.pill,
+                          borderRadius: BorderRadius.circular(r.s(50)),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Сменится через: 12ч. 32мин.',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontFamily: 'Arial',
+                              color: _pink,
+                              fontSize: r.f(12, min: 10),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-        SizedBox(height: r.y(14)),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
+            ),
             _LegendCard(
               r: r,
               photoHeight: photoHeight,
@@ -282,39 +291,50 @@ class _LegendSection extends StatelessWidget {
               onToggle: onToggle,
               onShowComments: onShowComments,
             ),
-            Positioned(
-              left: -r.x(7),
-              top: -r.y(29),
-              width: r.x(81.5),
-              height: r.y(66.5),
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: 0.40,
-                  child: Image.asset(
-                    AppAssets.legendCross,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              right: -r.x(10),
-              top: photoHeight - r.y(36),
-              width: r.x(79),
-              height: r.y(66.5),
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: 0.40,
-                  child: Image.asset(
-                    AppAssets.legendCross,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
+        Positioned(
+          left: -r.x(7),
+          top: r.y(25),
+          width: r.x(81.5),
+          height: r.y(66.5),
+          child: const _GlassCrossOverlay(),
+        ),
+        Positioned(
+          right: -r.x(17),
+          top: headerHeight + photoHeight - r.y(36),
+          width: r.x(79),
+          height: r.y(66.5),
+          child: const _GlassCrossOverlay(),
+        ),
       ],
+    );
+  }
+}
+
+class _GlassCrossOverlay extends StatelessWidget {
+  const _GlassCrossOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Opacity(
+        opacity: 0.44,
+        child: ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFFFCEE1),
+              Color(0xFFEC5C94),
+              Color(0xFFDC3978),
+            ],
+            stops: [0.0, 0.45, 1.0],
+          ).createShader(bounds),
+          child: Image.asset(AppAssets.legendCross, fit: BoxFit.contain),
+        ),
+      ),
     );
   }
 }
@@ -441,13 +461,9 @@ class _LegendCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: r.y(10)),
-                    AnimatedCrossFade(
-                      duration: const Duration(milliseconds: 180),
-                      sizeCurve: Curves.easeOut,
-                      crossFadeState: expanded
-                          ? CrossFadeState.showSecond
-                          : CrossFadeState.showFirst,
-                      firstChild: Text(
+                    SmoothExpandSwitcher(
+                      expanded: expanded,
+                      collapsedChild: Text(
                         'Рассказываем, как деревянный острог превратился в каменный бастион и почему его пушки так и остались мирными...',
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
@@ -458,25 +474,25 @@ class _LegendCard extends StatelessWidget {
                           color: visuals.body,
                         ),
                       ),
-                      secondChild: _LegendDetails(r: r),
+                      expandedChild: _LegendDetails(r: r),
                     ),
                     SizedBox(height: r.y(16)),
                     Row(
                       children: [
                         if (expanded) ...[
-                          SizedBox(
-                            width: r.s(34),
-                            height: r.s(34),
-                            child: IconButton(
-                              onPressed: onToggle,
-                              padding: EdgeInsets.zero,
-                              style: IconButton.styleFrom(
-                                backgroundColor: visuals.reward,
-                                foregroundColor: _pink,
+                          PressScale(
+                            onTap: onToggle,
+                            child: Container(
+                              width: r.s(34),
+                              height: r.s(34),
+                              decoration: BoxDecoration(
+                                color: visuals.reward,
+                                shape: BoxShape.circle,
                               ),
-                              icon: Icon(
+                              child: Icon(
                                 Icons.keyboard_arrow_up_rounded,
                                 size: r.s(22),
+                                color: _pink,
                               ),
                             ),
                           ),
@@ -487,11 +503,13 @@ class _LegendCard extends StatelessWidget {
                               alignment: Alignment.centerLeft,
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(maxWidth: r.x(153)),
-                                child: SizedBox(
-                                  width: double.infinity,
-                                  height: r.y(34),
-                                  child: DecoratedBox(
+                                child: PressScale(
+                                  onTap: onToggle,
+                                  child: Container(
+                                    width: double.infinity,
+                                    height: r.y(34),
                                     decoration: BoxDecoration(
+                                      color: _pink,
                                       borderRadius: BorderRadius.circular(
                                         r.s(50),
                                       ),
@@ -502,23 +520,15 @@ class _LegendCard extends StatelessWidget {
                                         ),
                                       ],
                                     ),
-                                    child: ElevatedButton(
-                                      onPressed: onToggle,
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: _pink,
-                                        foregroundColor: visuals.dark
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'ЧИТАТЬ',
+                                      style: TextStyle(
+                                        fontFamily: 'Russo One',
+                                        fontSize: r.f(14, min: 11.5),
+                                        color: visuals.dark
                                             ? const Color(0xFFE8E3E6)
                                             : Colors.white,
-                                        padding: EdgeInsets.zero,
-                                        elevation: 0,
-                                        shape: const StadiumBorder(),
-                                      ),
-                                      child: Text(
-                                        'ЧИТАТЬ',
-                                        style: TextStyle(
-                                          fontFamily: 'Russo One',
-                                          fontSize: r.f(14, min: 11.5),
-                                        ),
                                       ),
                                     ),
                                   ),
@@ -715,46 +725,43 @@ class _Metric extends StatelessWidget {
         ? (highlighted ? _pink : const Color(0xFFE56999))
         : (highlighted ? _pink : null);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(r.s(50)),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-          constraints: BoxConstraints(minWidth: r.x(64)),
-          height: r.y(34),
-          padding: EdgeInsets.symmetric(horizontal: r.x(8)),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(r.s(50)),
-            border: highlighted ? Border.all(color: _pink, width: 1) : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SvgPicture.asset(
-                asset,
-                width: r.s(20),
-                height: r.s(20),
-                colorFilter: iconColor != null
-                    ? ColorFilter.mode(iconColor, BlendMode.srcIn)
-                    : null,
+    return PressScale(
+      onTap: onTap,
+      pressedScale: 0.94,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 240),
+        curve: kFluidCurve,
+        constraints: BoxConstraints(minWidth: r.x(64)),
+        height: r.y(34),
+        padding: EdgeInsets.symmetric(horizontal: r.x(8)),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(r.s(50)),
+          border: highlighted ? Border.all(color: _pink, width: 1) : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SvgPicture.asset(
+              asset,
+              width: r.s(20),
+              height: r.s(20),
+              colorFilter: iconColor != null
+                  ? ColorFilter.mode(iconColor, BlendMode.srcIn)
+                  : null,
+            ),
+            SizedBox(width: r.x(5)),
+            Text(
+              count,
+              style: TextStyle(
+                fontFamily: 'Arial',
+                fontSize: r.f(12, min: 10.5),
+                color: textColor,
+                fontWeight: FontWeight.w700,
               ),
-              SizedBox(width: r.x(5)),
-              Text(
-                count,
-                style: TextStyle(
-                  fontFamily: 'Arial',
-                  fontSize: r.f(12, min: 10.5),
-                  color: textColor,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -819,7 +826,7 @@ class _ShareLegendBanner extends StatelessWidget {
             width: r.s(40),
             height: r.s(40),
             decoration: BoxDecoration(
-              color: visuals.dark ? const Color(0xFF5E223C) : Colors.white,
+              color: visuals.dark ? const Color(0xFFE8E3E6) : Colors.white,
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -829,7 +836,7 @@ class _ShareLegendBanner extends StatelessWidget {
                 height: r.s(22),
                 colorFilter: ColorFilter.mode(
                   visuals.dark
-                      ? const Color(0xFFE8E3E6)
+                      ? const Color(0xFF5E223C)
                       : const Color(0xFFE56999),
                   BlendMode.srcIn,
                 ),
@@ -853,27 +860,26 @@ class _ShareLegendBanner extends StatelessWidget {
             ),
           ),
           SizedBox(width: r.x(8)),
-          Material(
-            color: visuals.dark
-                ? const Color(0xFF5E223C)
-                : const Color(0xFFE56999),
-            borderRadius: BorderRadius.circular(r.s(50)),
-            child: InkWell(
-              onTap: onAdd,
-              borderRadius: BorderRadius.circular(r.s(50)),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: r.x(14),
-                  vertical: r.y(7),
-                ),
-                child: Text(
-                  'Добавить легенду',
-                  style: TextStyle(
-                    fontFamily: 'Arial',
-                    color: const Color(0xFFFCFCFC),
-                    fontSize: r.f(12, min: 10),
-                    fontWeight: FontWeight.w700,
-                  ),
+          PressScale(
+            onTap: onAdd,
+            pressedScale: 0.95,
+            child: Container(
+              height: r.y(28),
+              padding: EdgeInsets.symmetric(horizontal: r.x(14)),
+              decoration: BoxDecoration(
+                color: visuals.dark
+                    ? const Color(0xFF5E223C)
+                    : const Color(0xFFE56999),
+                borderRadius: BorderRadius.circular(r.s(50)),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                'Добавить легенду',
+                style: TextStyle(
+                  fontFamily: 'Arial',
+                  color: const Color(0xFFFCFCFC),
+                  fontSize: r.f(12, min: 10),
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -902,53 +908,56 @@ class _EventsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: r.x(5)),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'АФИША',
-                  style: TextStyle(
-                    fontFamily: 'UNCAGE',
-                    fontSize: r.f(22, min: 18),
-                    height: 1.05,
-                    letterSpacing: r.f(0.66),
-                    color: visuals.heading,
-                    fontWeight: FontWeight.w700,
+          padding: EdgeInsets.fromLTRB(r.x(5), 0, r.x(15), 0),
+          child: SizedBox(
+            height: r.y(46),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'АФИША',
+                    style: TextStyle(
+                      fontFamily: 'UNCAGE',
+                      fontSize: r.f(22, min: 18),
+                      height: 1.05,
+                      letterSpacing: r.f(0.66),
+                      color: visuals.heading,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              GestureDetector(
-                onTap: onShowAll,
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: r.y(4)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Смотреть все',
-                        style: TextStyle(
-                          fontFamily: 'Arial',
-                          color: _pink,
-                          fontSize: r.f(12, min: 10.5),
-                          fontWeight: FontWeight.w700,
+                PressScale(
+                  onTap: onShowAll,
+                  pressedScale: 0.95,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: r.y(4)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Смотреть все',
+                          style: TextStyle(
+                            fontFamily: 'Arial',
+                            color: _pink,
+                            fontSize: r.f(12, min: 10.5),
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      SizedBox(width: r.x(4)),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: r.s(10),
-                        color: _pink,
-                      ),
-                    ],
+                        SizedBox(width: r.x(4)),
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: r.s(10),
+                          color: _pink,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-        SizedBox(height: r.y(14)),
+        SizedBox(height: r.y(10)),
         if (gridMode)
           LayoutBuilder(
             builder: (context, constraints) {
@@ -1006,24 +1015,22 @@ class _EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
-    return SizedBox(
-      width: width,
-      height: r.y(200),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: visuals.card,
-          borderRadius: BorderRadius.circular(r.s(15)),
-          boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(r.s(15)),
+    return PressScale(
+      onTap: onTap,
+      pressedScale: 0.965,
+      child: SizedBox(
+        width: width,
+        height: r.y(200),
+        child: Container(
+          decoration: BoxDecoration(
+            color: visuals.card,
+            borderRadius: BorderRadius.circular(r.s(15)),
+            boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
+          ),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -1154,7 +1161,6 @@ class _EventCard extends StatelessWidget {
                 ),
               ],
             ),
-          ),
         ),
       ),
     );
