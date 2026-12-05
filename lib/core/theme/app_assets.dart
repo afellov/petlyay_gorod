@@ -19,6 +19,7 @@ abstract final class AppAssets {
       'assets/images/backgrounds/elements/grunge_bottom.png';
   static const legendGridBr = 'assets/images/home/legend_grid_br.png';
   static const legendGridBc = 'assets/images/home/legend_grid_bc.png';
+  static const legendCross = 'assets/images/home/legend_cross.png';
   static const halftoneSpot = 'assets/images/home/halftone_spot.png';
   static const bannerSplatter = 'assets/images/tasks/banner_splatter.png';
   static const moon = 'assets/vectors/ui/moon.svg';

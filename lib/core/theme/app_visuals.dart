@@ -12,8 +12,9 @@ class AppVisuals {
 
   static const accent = Color(0xFFDC3978);
   static const darkBase = Color(0xFF1F1A20);
-  static const darkPage = Color(0xFF363039);
-  static const backgroundOpacity = .75;
+  // Composite dark screen color matching Figma dark frames (#000000 + 40% #363039).
+  static const darkPage = Color(0xFF151216);
+  static const backgroundOpacity = .62;
 
   Color get accentText => dark ? const Color(0xFFFF8DB9) : accent;
   Color get page => dark ? darkPage : Colors.white;
@@ -21,9 +22,9 @@ class AppVisuals {
   Color get heading => dark ? const Color(0xFFE8E3E6) : Colors.black;
   Color get body => dark ? const Color(0xFFE8E3E6) : const Color(0xFF525252);
   Color get muted => dark ? const Color(0xFFDBD6D9) : const Color(0xFF525252);
-  Color get pill => dark ? const Color(0xFF4D2639) : const Color(0xFFF7D6E3);
+  Color get pill => dark ? const Color(0xFF371727) : const Color(0xFFF7D6E3);
   Color get reward => dark ? const Color(0xFF462134) : const Color(0xFFF7D6E3);
-  Color get shadow => Colors.black.withValues(alpha: dark ? .32 : .25);
+  Color get shadow => Colors.black.withValues(alpha: dark ? .35 : .25);
   String get background =>
       dark ? AppAssets.backgroundDark : AppAssets.backgroundLight;
 }
@@ -43,13 +44,21 @@ class AppPageBackground extends StatelessWidget {
             builder: (context, constraints) {
               final width = constraints.maxWidth;
               final height = constraints.maxHeight;
-              final elementScale = math
+              final edgeScale = math
                   .min(width / 440.0, height / 956.0)
-                  .clamp(0.68, 1.05);
-              final heightRatio = (height / 956.0).clamp(0.60, 1.25);
+                  .clamp(0.70, 1.10);
+              final grungeScale = (height * 0.58 / 588.0).clamp(0.65, 1.05);
+              final topTileW = 433.0 * grungeScale;
+              final topTileH = 588.0 * grungeScale;
+              final topTiles = math.max(1, (width / topTileW).ceil());
+
+              final bottomScale = (height * 0.48 / 478.0).clamp(0.65, 1.05);
+              final bottomTileW = 432.0 * bottomScale;
+              final bottomTileH = 478.0 * bottomScale;
+              final bottomTiles = math.max(1, (width / bottomTileW).ceil());
 
               return Opacity(
-                opacity: visuals.dark ? 0.65 : AppVisuals.backgroundOpacity,
+                opacity: visuals.dark ? 0.44 : AppVisuals.backgroundOpacity,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -57,12 +66,30 @@ class AppPageBackground extends StatelessWidget {
                       left: 0,
                       right: 0,
                       top: 0,
-                      height: height * 0.615,
-                      child: Opacity(
-                        opacity: visuals.dark ? 0.60 : 0.72,
-                        child: Image.asset(
-                          AppAssets.bgGrungeTop,
-                          fit: BoxFit.fill,
+                      height: topTileH,
+                      child: ClipRect(
+                        child: OverflowBox(
+                          maxWidth: double.infinity,
+                          child: Opacity(
+                            opacity: visuals.dark ? 0.55 : 0.70,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < topTiles; i++)
+                                  Transform.flip(
+                                    flipX: i.isOdd,
+                                    child: SizedBox(
+                                      width: topTileW,
+                                      height: topTileH,
+                                      child: Image.asset(
+                                        AppAssets.bgGrungeTop,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -70,40 +97,66 @@ class AppPageBackground extends StatelessWidget {
                       left: 0,
                       right: 0,
                       bottom: 0,
-                      height: height * 0.50,
-                      child: Opacity(
-                        opacity: visuals.dark ? 0.60 : 0.72,
-                        child: Image.asset(
-                          AppAssets.bgGrungeBottom,
-                          fit: BoxFit.fill,
+                      height: bottomTileH,
+                      child: ClipRect(
+                        child: OverflowBox(
+                          maxWidth: double.infinity,
+                          child: Opacity(
+                            opacity: visuals.dark ? 0.55 : 0.70,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < bottomTiles; i++)
+                                  Transform.flip(
+                                    flipX: i.isOdd,
+                                    child: SizedBox(
+                                      width: bottomTileW,
+                                      height: bottomTileH,
+                                      child: Image.asset(
+                                        AppAssets.bgGrungeBottom,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
                     Positioned(
                       left: 0,
-                      top: 132 * heightRatio,
-                      width: 98 * elementScale,
-                      height: 486 * elementScale,
+                      top: ((height - 486 * edgeScale) * 0.28).clamp(
+                        0.0,
+                        height,
+                      ),
+                      width: 98 * edgeScale,
+                      height: 486 * edgeScale,
                       child: Image.asset(
                         AppAssets.bgSplatterLeft,
-                        fit: BoxFit.fill,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.centerLeft,
                       ),
                     ),
                     Positioned(
                       right: 0,
-                      top: 363 * heightRatio,
-                      width: 99 * elementScale,
-                      height: 486 * elementScale,
+                      top: ((height - 486 * edgeScale) * 0.72).clamp(
+                        0.0,
+                        height,
+                      ),
+                      width: 99 * edgeScale,
+                      height: 486 * edgeScale,
                       child: Image.asset(
                         AppAssets.bgSplatterRight,
-                        fit: BoxFit.fill,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.centerRight,
                       ),
                     ),
                     Positioned(
                       left: 0,
                       top: 0,
-                      width: 267 * elementScale,
-                      height: 164 * elementScale,
+                      width: 267 * edgeScale,
+                      height: 164 * edgeScale,
                       child: Image.asset(
                         AppAssets.bgGridTopLeft,
                         fit: BoxFit.contain,
@@ -113,8 +166,8 @@ class AppPageBackground extends StatelessWidget {
                     Positioned(
                       right: 0,
                       top: 0,
-                      width: 192 * elementScale,
-                      height: 344 * elementScale,
+                      width: 192 * edgeScale,
+                      height: 344 * edgeScale,
                       child: Image.asset(
                         AppAssets.bgHalftoneTopRight,
                         fit: BoxFit.contain,
@@ -124,8 +177,8 @@ class AppPageBackground extends StatelessWidget {
                     Positioned(
                       left: 0,
                       bottom: 0,
-                      width: 203 * elementScale,
-                      height: 329 * elementScale,
+                      width: 203 * edgeScale,
+                      height: 329 * edgeScale,
                       child: Image.asset(
                         AppAssets.bgHalftoneBottomLeft,
                         fit: BoxFit.contain,
@@ -135,8 +188,8 @@ class AppPageBackground extends StatelessWidget {
                     Positioned(
                       right: 0,
                       bottom: 0,
-                      width: 258 * elementScale,
-                      height: 189 * elementScale,
+                      width: 258 * edgeScale,
+                      height: 189 * edgeScale,
                       child: Image.asset(
                         AppAssets.bgGridBottomRight,
                         fit: BoxFit.contain,

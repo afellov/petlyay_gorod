@@ -19,15 +19,25 @@ class AppResponsive {
 
   factory AppResponsive(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final widthScale = size.width / designWidth;
-    final heightScale = size.height / designHeight;
-    final scale = math.min(widthScale, heightScale).clamp(0.68, 1.0);
+    final width = size.width;
+    final height = size.height;
+
+    // On mobile widths (< 480), scale proportionally from 440x956 Figma frame.
+    // On tablet/desktop widths (>= 480), keep crisp 1.0 Figma scale while containers
+    // expand to use the available viewport width.
+    final rawScale = width < 480
+        ? math.min(width / designWidth, height / designHeight)
+        : (height < 640 ? 0.85 : 1.0);
     return AppResponsive._(
-      screenWidth: size.width,
-      screenHeight: size.height,
-      scale: scale,
+      screenWidth: width,
+      screenHeight: height,
+      scale: rawScale.clamp(0.68, 1.0),
     );
   }
+
+  bool get isTablet => screenWidth >= 600;
+
+  bool get isWide => screenWidth >= 820;
 
   double x(double value) => value * scale;
 

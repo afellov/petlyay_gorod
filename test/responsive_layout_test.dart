@@ -38,6 +38,7 @@ void main() {
     const Size(320, 568),
     const Size(375, 812),
     const Size(440, 956),
+    const Size(1280, 720),
   ]) {
     for (final brightness in [Brightness.light, Brightness.dark]) {
       testWidgets('all screens fit $size $brightness', (tester) async {

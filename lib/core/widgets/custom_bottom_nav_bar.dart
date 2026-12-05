@@ -1,9 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
+import 'package:walk_city/core/widgets/liquid_glass.dart';
 
 class CustomBottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -27,16 +27,22 @@ class CustomBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final islandFill = isDark
-        ? const Color(0xFF1F1B20).withValues(alpha: 0.85)
-        : Colors.white.withValues(alpha: 0.88);
+        ? const Color(0xFF1F1B20).withValues(alpha: 0.70)
+        : Colors.white.withValues(alpha: 0.80);
     final inactiveColor = isDark
         ? const Color(0xFFE8E3E6)
         : const Color(0xFF4B4B4B);
 
     final r = AppResponsive(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final barHeight = r.y(64).clamp(54.0, 66.0);
-    final bottomMargin = math.max(bottomInset, r.y(18));
+    final barHeight = r.y(64).clamp(56.0, 64.0);
+    final bottomMargin = math.max(bottomInset, r.y(16));
+    final horizontalPad = r.screenWidth <= 500
+        ? r.x(16)
+        : ((r.screenWidth - math.min(r.screenWidth * 0.76, 660.0)) / 2).clamp(
+            16.0,
+            double.infinity,
+          );
     final totalHeight = r.y(6) + barHeight + bottomMargin;
 
     return SizedBox(
@@ -46,109 +52,85 @@ class CustomBottomNavBar extends StatelessWidget {
           const Positioned.fill(child: _NavBackdrop()),
           Align(
             alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  r.x(16),
-                  r.y(5),
-                  r.x(16),
-                  bottomMargin,
-                ),
-                child: SizedBox(
-                  height: barHeight,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final horizontalInner = r.x(6);
-                      final slotWidth =
-                          (constraints.maxWidth - horizontalInner * 2) /
-                          _items.length;
-                      final activeWidth = math.min(
-                        r.x(84),
-                        slotWidth - r.x(2),
-                      );
-                      final activeLeft =
-                          horizontalInner +
-                          slotWidth * currentIndex +
-                          (slotWidth - activeWidth) / 2;
-                      final pillHeight = barHeight - r.y(6);
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPad,
+                r.y(5),
+                horizontalPad,
+                bottomMargin,
+              ),
+              child: SizedBox(
+                height: barHeight,
+                width: double.infinity,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    const outerInset = 3.0;
+                    final slotWidth =
+                        (constraints.maxWidth - outerInset * 2) / _items.length;
+                    final pillLeft = outerInset + slotWidth * currentIndex;
+                    final pillHeight = barHeight - 6.0;
 
-                      return DecoratedBox(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(r.s(50)),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x25000000),
-                              offset: Offset(0, 1),
-                              blurRadius: 9.4,
-                              spreadRadius: 1,
-                            ),
-                          ],
+                    return LiquidGlass(
+                      borderRadius: BorderRadius.circular(r.s(50)),
+                      fillColor: islandFill,
+                      frostBlur: 22.0,
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x25000000),
+                          offset: Offset(0, 1),
+                          blurRadius: 9.4,
+                          spreadRadius: 1,
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(r.s(50)),
-                          child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                            child: ColoredBox(
-                              color: islandFill,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                children: [
-                                  if (currentIndex >= 0 &&
-                                      currentIndex < _items.length)
-                                    AnimatedPositioned(
-                                      duration: const Duration(
-                                        milliseconds: 280,
-                                      ),
-                                      curve: Curves.easeOutCubic,
-                                      left: activeLeft,
-                                      top: r.y(3),
-                                      width: activeWidth,
-                                      height: pillHeight,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: AppColors.active.withValues(
-                                            alpha: .20,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            r.s(35),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: horizontalInner,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        for (
-                                          var index = 0;
-                                          index < _items.length;
-                                          index++
-                                        )
-                                          Expanded(
-                                            child: _NavItem(
-                                              data: _items[index],
-                                              selected: currentIndex == index,
-                                              inactiveColor: inactiveColor,
-                                              iconSize: r.s(24),
-                                              fontSize: r.f(10, min: 9),
-                                              gap: r.y(3),
-                                              onTap: () => onTap(index),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
+                      ],
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          if (currentIndex >= 0 && currentIndex < _items.length)
+                            AnimatedPositioned(
+                              duration: const Duration(milliseconds: 260),
+                              curve: Curves.easeOutCubic,
+                              left: pillLeft,
+                              top: 3.0,
+                              width: slotWidth,
+                              height: pillHeight,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: AppColors.active.withValues(
+                                    alpha: 0.20,
                                   ),
-                                ],
+                                  borderRadius: BorderRadius.circular(r.s(35)),
+                                ),
                               ),
                             ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: outerInset,
+                            ),
+                            child: Row(
+                              children: [
+                                for (
+                                  var index = 0;
+                                  index < _items.length;
+                                  index++
+                                )
+                                  Expanded(
+                                    child: _NavItem(
+                                      data: _items[index],
+                                      selected: currentIndex == index,
+                                      inactiveColor: inactiveColor,
+                                      iconSize: r.s(26),
+                                      fontSize: r.f(10, min: 9),
+                                      gap: r.y(2),
+                                      onTap: () => onTap(index),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
@@ -165,7 +147,7 @@ class _NavBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fadeBase = isDark ? const Color(0xFF1F1A20) : Colors.white;
+    final fadeBase = isDark ? const Color(0xFF151216) : Colors.white;
 
     return IgnorePointer(
       child: Stack(
@@ -178,8 +160,8 @@ class _NavBackdrop extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [
                   fadeBase.withValues(alpha: 0.0),
-                  fadeBase.withValues(alpha: 0.55),
-                  fadeBase.withValues(alpha: 0.85),
+                  fadeBase.withValues(alpha: 0.50),
+                  fadeBase.withValues(alpha: 0.82),
                 ],
                 stops: const [0.0, 0.55, 1.0],
               ),
@@ -189,12 +171,12 @@ class _NavBackdrop extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            height: 76,
+            height: 84,
             child: Opacity(
-              opacity: isDark ? 0.45 : 0.75,
+              opacity: isDark ? 0.35 : 0.65,
               child: Image.asset(
                 'assets/images/navigation/nav_decoration.png',
-                fit: BoxFit.cover,
+                repeat: ImageRepeat.repeatX,
                 alignment: Alignment.bottomCenter,
               ),
             ),
@@ -240,26 +222,21 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedScale(
-                scale: selected ? 1.08 : 1.0,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
-                child: SizedBox(
-                  width: iconSize,
-                  height: iconSize,
-                  child: Center(
-                    child: SvgPicture.asset(
-                      data.asset,
-                      width: iconSize,
-                      height: iconSize,
-                      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                    ),
+              SizedBox(
+                width: iconSize,
+                height: iconSize,
+                child: Center(
+                  child: SvgPicture.asset(
+                    data.asset,
+                    width: iconSize,
+                    height: iconSize,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
                   ),
                 ),
               ),
               SizedBox(height: gap),
               AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
+                duration: const Duration(milliseconds: 180),
                 style: TextStyle(
                   fontFamily: 'Arial',
                   fontSize: fontSize,

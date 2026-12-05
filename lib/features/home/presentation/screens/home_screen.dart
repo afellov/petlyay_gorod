@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
@@ -111,6 +113,25 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final r = AppResponsive(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final horizontalPad = (r.screenWidth * 0.04).clamp(r.x(16), 36.0);
+    final legendBlock = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _LegendSection(
+          r: r,
+          expanded: _legendExpanded,
+          liked: _legendLiked,
+          onLike: () => setState(() => _legendLiked = !_legendLiked),
+          onShare: () => ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Ссылка на легенду скопирована')),
+          ),
+          onShowComments: widget.onShowComments,
+          onToggle: () => setState(() => _legendExpanded = !_legendExpanded),
+        ),
+        SizedBox(height: r.y(12)),
+        _ShareLegendBanner(r: r, onAdd: _openAddLegendSheet),
+      ],
+    );
 
     return Scaffold(
       backgroundColor: AppVisuals.of(context).page,
@@ -128,49 +149,42 @@ class _HomeScreenState extends State<HomeScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     child: Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
+                        constraints: const BoxConstraints(maxWidth: 1140),
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
-                            r.x(16),
+                            horizontalPad,
                             r.y(22),
-                            r.x(16),
+                            horizontalPad,
                             r.y(112) + bottomInset,
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _LegendSection(
-                                r: r,
-                                expanded: _legendExpanded,
-                                liked: _legendLiked,
-                                onLike: () => setState(
-                                  () => _legendLiked = !_legendLiked,
-                                ),
-                                onShare: () => ScaffoldMessenger.of(context)
-                                    .showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Ссылка на легенду скопирована',
-                                        ),
+                          child: r.isWide
+                              ? Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(flex: 6, child: legendBlock),
+                                    const SizedBox(width: 24),
+                                    Expanded(
+                                      flex: 5,
+                                      child: _EventsSection(
+                                        r: r,
+                                        gridMode: true,
+                                        onShowAll: widget.onShowAllEvents,
                                       ),
                                     ),
-                                onShowComments: widget.onShowComments,
-                                onToggle: () => setState(
-                                  () => _legendExpanded = !_legendExpanded,
+                                  ],
+                                )
+                              : Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    legendBlock,
+                                    SizedBox(height: r.y(26)),
+                                    _EventsSection(
+                                      r: r,
+                                      gridMode: false,
+                                      onShowAll: widget.onShowAllEvents,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              SizedBox(height: r.y(12)),
-                              _ShareLegendBanner(
-                                r: r,
-                                onAdd: _openAddLegendSheet,
-                              ),
-                              SizedBox(height: r.y(26)),
-                              _EventsSection(
-                                r: r,
-                                onShowAll: widget.onShowAllEvents,
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     ),
@@ -234,9 +248,7 @@ class _LegendSection extends StatelessWidget {
                     vertical: r.y(5),
                   ),
                   decoration: BoxDecoration(
-                    color: visuals.dark
-                        ? const Color(0xFF371727)
-                        : const Color(0xFFF7D6E3),
+                    color: visuals.pill,
                     borderRadius: BorderRadius.circular(r.s(50)),
                   ),
                   child: Text(
@@ -292,6 +304,8 @@ class _LegendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
+    final photoHeight = r.isWide ? 196.0 : r.y(161);
+
     return Container(
       decoration: BoxDecoration(
         color: visuals.card,
@@ -329,6 +343,7 @@ class _LegendCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Stack(
+                clipBehavior: Clip.none,
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.vertical(
@@ -337,7 +352,7 @@ class _LegendCard extends StatelessWidget {
                     child: Image.asset(
                       'assets/images/home/event_1.png',
                       width: double.infinity,
-                      height: r.y(161),
+                      height: photoHeight,
                       fit: BoxFit.cover,
                       alignment: const Alignment(0, -.35),
                     ),
@@ -366,6 +381,36 @@ class _LegendCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  Positioned(
+                    left: -r.x(7),
+                    top: -r.y(22),
+                    width: r.x(81.5),
+                    height: r.y(66.5),
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: 0.45,
+                        child: Image.asset(
+                          AppAssets.legendCross,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: -r.x(12),
+                    bottom: -r.y(24),
+                    width: r.x(79),
+                    height: r.y(66.5),
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: 0.45,
+                        child: Image.asset(
+                          AppAssets.legendCross,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               Padding(
@@ -389,13 +434,23 @@ class _LegendCard extends StatelessWidget {
                     ),
                     SizedBox(height: r.y(10)),
                     AnimatedSize(
-                      duration: const Duration(milliseconds: 340),
+                      duration: const Duration(milliseconds: 360),
                       curve: Curves.easeOutCubic,
                       alignment: Alignment.topCenter,
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        switchInCurve: Curves.easeOut,
-                        switchOutCurve: Curves.easeIn,
+                        duration: const Duration(milliseconds: 240),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.04),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
                         child: expanded
                             ? _LegendDetails(
                                 key: const ValueKey('expanded'),
@@ -421,8 +476,8 @@ class _LegendCard extends StatelessWidget {
                         if (expanded) ...[
                           AnimatedSwitcher(
                             duration: const Duration(milliseconds: 240),
-                            switchInCurve: Curves.easeOutBack,
-                            switchOutCurve: Curves.easeIn,
+                            transitionBuilder: (child, anim) =>
+                                FadeTransition(opacity: anim, child: child),
                             child: SizedBox(
                               key: const ValueKey('btn_collapse'),
                               width: r.s(34),
@@ -666,56 +721,56 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
-    final bgColor = visuals.dark
-        ? const Color(0xFF371727)
-        : const Color(0xFFF7D6E3);
+    final bgColor = visuals.reward;
     final textColor = highlighted
         ? _pink
         : visuals.dark
         ? const Color(0xFFE8E3E6)
         : const Color(0xFF483E42);
+    final iconColor = visuals.dark
+        ? (highlighted ? _pink : const Color(0xFFE56999))
+        : (highlighted ? _pink : null);
 
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        constraints: BoxConstraints(minWidth: r.x(64)),
-        height: r.y(34),
-        padding: EdgeInsets.symmetric(horizontal: r.x(8)),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(r.s(50)),
-          border: highlighted ? Border.all(color: _pink, width: 1) : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedScale(
-              scale: highlighted ? 1.18 : 1.0,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutBack,
-              child: SvgPicture.asset(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(r.s(50)),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          constraints: BoxConstraints(minWidth: r.x(64)),
+          height: r.y(34),
+          padding: EdgeInsets.symmetric(horizontal: r.x(8)),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(r.s(50)),
+            border: highlighted ? Border.all(color: _pink, width: 1) : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SvgPicture.asset(
                 asset,
                 width: r.s(20),
                 height: r.s(20),
-                colorFilter: highlighted
-                    ? const ColorFilter.mode(_pink, BlendMode.srcIn)
+                colorFilter: iconColor != null
+                    ? ColorFilter.mode(iconColor, BlendMode.srcIn)
                     : null,
               ),
-            ),
-            SizedBox(width: r.x(5)),
-            Text(
-              count,
-              style: TextStyle(
-                fontFamily: 'Arial',
-                fontSize: r.f(12, min: 10.5),
-                color: textColor,
-                fontWeight: FontWeight.w700,
+              SizedBox(width: r.x(5)),
+              Text(
+                count,
+                style: TextStyle(
+                  fontFamily: 'Arial',
+                  fontSize: r.f(12, min: 10.5),
+                  color: textColor,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -734,7 +789,7 @@ class _RoundAction extends StatelessWidget {
     final visuals = AppVisuals.of(context);
     final size = r.s(34);
     return Material(
-      color: visuals.dark ? const Color(0xFF371727) : const Color(0xFFF7D6E3),
+      color: visuals.reward,
       shape: const CircleBorder(),
       child: InkWell(
         onTap: onTap,
@@ -743,7 +798,14 @@ class _RoundAction extends StatelessWidget {
           width: size,
           height: size,
           child: Center(
-            child: SvgPicture.asset(asset, width: r.s(18), height: r.s(18)),
+            child: SvgPicture.asset(
+              asset,
+              width: r.s(18),
+              height: r.s(18),
+              colorFilter: visuals.dark
+                  ? const ColorFilter.mode(Color(0xFFE56999), BlendMode.srcIn)
+                  : null,
+            ),
           ),
         ),
       ),
@@ -773,7 +835,7 @@ class _ShareLegendBanner extends StatelessWidget {
             width: r.s(40),
             height: r.s(40),
             decoration: BoxDecoration(
-              color: visuals.dark ? const Color(0xFFE8E3E6) : Colors.white,
+              color: visuals.dark ? const Color(0xFF5E223C) : Colors.white,
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -781,8 +843,10 @@ class _ShareLegendBanner extends StatelessWidget {
                 AppAssets.camera,
                 width: r.s(22),
                 height: r.s(22),
-                colorFilter: const ColorFilter.mode(
-                  Color(0xFFE56999),
+                colorFilter: ColorFilter.mode(
+                  visuals.dark
+                      ? const Color(0xFFE8E3E6)
+                      : const Color(0xFFE56999),
                   BlendMode.srcIn,
                 ),
               ),
@@ -837,15 +901,21 @@ class _ShareLegendBanner extends StatelessWidget {
 }
 
 class _EventsSection extends StatelessWidget {
-  const _EventsSection({required this.r, this.onShowAll});
+  const _EventsSection({
+    required this.r,
+    required this.gridMode,
+    this.onShowAll,
+  });
 
   final AppResponsive r;
+  final bool gridMode;
   final VoidCallback? onShowAll;
 
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: r.x(5)),
@@ -895,175 +965,212 @@ class _EventsSection extends StatelessWidget {
           ),
         ),
         SizedBox(height: r.y(14)),
-        SizedBox(
-          height: r.y(208),
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            itemCount: homeEvents.length,
-            separatorBuilder: (_, _) => SizedBox(width: r.x(12)),
-            itemBuilder: (context, i) => GestureDetector(
-              onTap: onShowAll,
-              child: _EventCard(r: r, event: homeEvents[i]),
+        if (gridMode)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const gap = 12.0;
+              final cardWidth = math.max(155.0, (constraints.maxWidth - gap) / 2);
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final event in homeEvents)
+                    _EventCard(
+                      r: r,
+                      event: event,
+                      width: cardWidth,
+                      onTap: onShowAll,
+                    ),
+                ],
+              );
+            },
+          )
+        else
+          SizedBox(
+            height: r.y(208),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              itemCount: homeEvents.length,
+              separatorBuilder: (_, _) => SizedBox(width: r.x(12)),
+              itemBuilder: (context, i) => _EventCard(
+                r: r,
+                event: homeEvents[i],
+                width: r.screenWidth <= 480 ? r.x(166.33) : 186.0,
+                onTap: onShowAll,
+              ),
             ),
           ),
-        ),
       ],
     );
   }
 }
 
 class _EventCard extends StatelessWidget {
-  const _EventCard({required this.r, required this.event});
+  const _EventCard({
+    required this.r,
+    required this.event,
+    required this.width,
+    this.onTap,
+  });
 
   final AppResponsive r;
   final EventData event;
+  final double width;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     return SizedBox(
-      width: r.x(166.33),
+      width: width,
       height: r.y(200),
-      child: Container(
+      child: DecoratedBox(
         decoration: BoxDecoration(
           color: visuals.card,
           borderRadius: BorderRadius.circular(r.s(15)),
           boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(r.s(15)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Image.asset(
-                  event.asset,
-                  width: double.infinity,
-                  height: r.y(122),
-                  fit: BoxFit.cover,
-                ),
-                Positioned(
-                  left: r.x(6.5),
-                  top: r.y(6.5),
-                  child: Container(
-                    constraints: BoxConstraints(minWidth: r.x(34)),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: r.x(6),
-                      vertical: r.y(4),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Image.asset(
+                      event.asset,
+                      width: double.infinity,
+                      height: r.y(122),
+                      fit: BoxFit.cover,
                     ),
-                    decoration: BoxDecoration(
-                      color: visuals.card,
-                      borderRadius: BorderRadius.circular(r.s(8)),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          event.day,
-                          style: TextStyle(
-                            color: _pink,
-                            fontFamily: 'Russo One',
-                            fontSize: r.f(17, min: 14),
-                            height: 1.0,
-                          ),
+                    Positioned(
+                      left: r.x(6.5),
+                      top: r.y(6.5),
+                      child: Container(
+                        constraints: BoxConstraints(minWidth: r.x(34)),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: r.x(6),
+                          vertical: r.y(4),
                         ),
-                        SizedBox(height: r.y(2)),
-                        Text(
-                          event.month,
+                        decoration: BoxDecoration(
+                          color: visuals.card,
+                          borderRadius: BorderRadius.circular(r.s(8)),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              event.day,
+                              style: TextStyle(
+                                color: _pink,
+                                fontFamily: 'Russo One',
+                                fontSize: r.f(17, min: 14),
+                                height: 1.0,
+                              ),
+                            ),
+                            SizedBox(height: r.y(2)),
+                            Text(
+                              event.month,
+                              style: TextStyle(
+                                fontFamily: 'Arial',
+                                fontSize: r.f(10, min: 8.5),
+                                height: 1.05,
+                                fontWeight: FontWeight.w700,
+                                color: visuals.heading,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: r.x(12),
+                      bottom: -r.y(7),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: r.x(8),
+                          vertical: r.y(2),
+                        ),
+                        decoration: BoxDecoration(
+                          color: visuals.pill,
+                          borderRadius: BorderRadius.circular(r.s(50)),
+                        ),
+                        child: Text(
+                          event.kind,
                           style: TextStyle(
                             fontFamily: 'Arial',
+                            color: _pink,
                             fontSize: r.f(10, min: 8.5),
-                            height: 1.05,
+                            height: 1.15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      r.x(12),
+                      r.y(11),
+                      r.x(10),
+                      r.y(8),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          event.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Arial',
+                            fontSize: r.f(14, min: 11.5),
+                            height: 16 / 14,
                             fontWeight: FontWeight.w700,
                             color: visuals.heading,
                           ),
                         ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            SvgPicture.asset(
+                              AppAssets.mapPin,
+                              width: r.s(12),
+                              height: r.s(12),
+                            ),
+                            SizedBox(width: r.x(5)),
+                            Expanded(
+                              child: Text(
+                                event.place,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Arial',
+                                  fontSize: r.f(8, min: 8),
+                                  fontWeight: FontWeight.w700,
+                                  color: visuals.dark
+                                      ? visuals.heading
+                                      : Colors.black.withValues(alpha: 0.80),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: r.x(12),
-                  bottom: -r.y(7),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: r.x(8),
-                      vertical: r.y(2),
-                    ),
-                    decoration: BoxDecoration(
-                      color: visuals.pill,
-                      borderRadius: BorderRadius.circular(r.s(50)),
-                    ),
-                    child: Text(
-                      event.kind,
-                      style: TextStyle(
-                        fontFamily: 'Arial',
-                        color: _pink,
-                        fontSize: r.f(10, min: 8.5),
-                        height: 1.15,
-                        fontWeight: FontWeight.w700,
-                      ),
                     ),
                   ),
                 ),
               ],
             ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  r.x(12),
-                  r.y(11),
-                  r.x(10),
-                  r.y(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      event.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Arial',
-                        fontSize: r.f(14, min: 11.5),
-                        height: 16 / 14,
-                        fontWeight: FontWeight.w700,
-                        color: visuals.heading,
-                      ),
-                    ),
-                    const Spacer(),
-                    Row(
-                      children: [
-                        SvgPicture.asset(
-                          AppAssets.mapPin,
-                          width: r.s(12),
-                          height: r.s(12),
-                        ),
-                        SizedBox(width: r.x(5)),
-                        Expanded(
-                          child: Text(
-                            event.place,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: 'Arial',
-                              fontSize: r.f(8, min: 8),
-                              fontWeight: FontWeight.w700,
-                              color: visuals.dark
-                                  ? visuals.heading
-                                  : Colors.black.withValues(alpha: 0.80),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

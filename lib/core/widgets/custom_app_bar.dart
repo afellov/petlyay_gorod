@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -84,6 +86,7 @@ class CustomAppBar extends StatelessWidget {
     final foreground = visuals.heading;
     final topInset = MediaQuery.paddingOf(context).top;
     final r = AppResponsive(context);
+    final edgePadding = math.max(r.x(12), r.screenWidth * 0.025).clamp(10.0, 28.0);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -102,46 +105,65 @@ class CustomAppBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(height: topInset),
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: SizedBox(
-                  height: r.y(54),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: r.x(64)),
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'UNCAGE',
-                              fontSize: r.f(22, min: 18),
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: r.f(0.66),
-                              color: foreground,
-                            ),
+            SizedBox(
+              height: r.y(52),
+              width: double.infinity,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: r.x(64)),
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'UNCAGE',
+                          fontSize: r.f(22, min: 18),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: r.f(0.66),
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: edgePadding,
+                    child: IconButton(
+                      tooltip: isDark
+                          ? 'Включить светлую тему'
+                          : 'Включить тёмную тему',
+                      onPressed: AppThemeController.instance.toggle,
+                      icon: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: SvgPicture.asset(
+                          isDark ? AppAssets.sun : AppAssets.moon,
+                          key: ValueKey(isDark),
+                          width: r.s(28),
+                          height: r.s(28),
+                          colorFilter: ColorFilter.mode(
+                            foreground,
+                            BlendMode.srcIn,
                           ),
                         ),
                       ),
-                      Positioned(
-                        left: r.x(14),
-                        child: IconButton(
-                          tooltip: isDark
-                              ? 'Включить светлую тему'
-                              : 'Включить тёмную тему',
-                          onPressed: AppThemeController.instance.toggle,
-                          icon: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 240),
-                            transitionBuilder: (child, anim) =>
-                                ScaleTransition(scale: anim, child: child),
-                            child: SvgPicture.asset(
-                              isDark ? AppAssets.sun : AppAssets.moon,
-                              key: ValueKey(isDark),
+                    ),
+                  ),
+                  Positioned(
+                    right: edgePadding,
+                    child: Semantics(
+                      label: 'Уведомления',
+                      button: true,
+                      child: IconButton(
+                        tooltip: 'Уведомления',
+                        onPressed: () => _showNotificationsSheet(context),
+                        icon: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            SvgPicture.asset(
+                              AppAssets.bell,
                               width: r.s(28),
                               height: r.s(28),
                               colorFilter: ColorFilter.mode(
@@ -149,52 +171,27 @@ class CustomAppBar extends StatelessWidget {
                                 BlendMode.srcIn,
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        right: r.x(14),
-                        child: Semantics(
-                          label: 'Уведомления',
-                          button: true,
-                          child: IconButton(
-                            tooltip: 'Уведомления',
-                            onPressed: () => _showNotificationsSheet(context),
-                            icon: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                SvgPicture.asset(
-                                  AppAssets.bell,
-                                  width: r.s(28),
-                                  height: r.s(28),
-                                  colorFilter: ColorFilter.mode(
-                                    foreground,
-                                    BlendMode.srcIn,
+                            if (showUnreadDot)
+                              Positioned(
+                                right: r.x(1),
+                                top: 0,
+                                child: DecoratedBox(
+                                  decoration: const BoxDecoration(
+                                    color: AppVisuals.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: SizedBox(
+                                    width: r.s(10),
+                                    height: r.s(10),
                                   ),
                                 ),
-                                if (showUnreadDot)
-                                  Positioned(
-                                    right: r.x(1),
-                                    top: 0,
-                                    child: DecoratedBox(
-                                      decoration: const BoxDecoration(
-                                        color: AppVisuals.accent,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: SizedBox(
-                                        width: r.s(10),
-                                        height: r.s(10),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
+                              ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ],

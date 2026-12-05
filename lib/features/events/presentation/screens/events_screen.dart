@@ -4,6 +4,7 @@ import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/core/widgets/liquid_glass.dart';
 import 'package:walk_city/features/events/data/event_data.dart';
 
 class EventsScreen extends StatefulWidget {
@@ -52,6 +53,8 @@ class _EventsScreenState extends State<EventsScreen> {
     final visuals = AppVisuals.of(context);
     final events = _filteredEvents;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final horizontalPad = (r.screenWidth * 0.04).clamp(r.x(20), 36.0);
+    final twoColumns = r.screenWidth >= 740;
 
     return Scaffold(
       backgroundColor: visuals.page,
@@ -67,14 +70,14 @@ class _EventsScreenState extends State<EventsScreen> {
                   bottom: false,
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
+                      constraints: const BoxConstraints(maxWidth: 1140),
                       child: Column(
                         children: [
                           Padding(
                             padding: EdgeInsets.fromLTRB(
-                              r.x(20),
+                              horizontalPad,
                               r.y(12),
-                              r.x(20),
+                              horizontalPad,
                               0,
                             ),
                             child: Align(
@@ -87,10 +90,10 @@ class _EventsScreenState extends State<EventsScreen> {
                           ),
                           Padding(
                             padding: EdgeInsets.fromLTRB(
-                              r.x(20),
-                              r.y(20),
-                              r.x(20),
-                              _showSearch ? r.y(10) : r.y(22),
+                              horizontalPad,
+                              r.y(18),
+                              horizontalPad,
+                              _showSearch ? r.y(10) : r.y(20),
                             ),
                             child: _EventFilters(
                               r: r,
@@ -120,9 +123,9 @@ class _EventsScreenState extends State<EventsScreen> {
                             child: _showSearch
                                 ? Padding(
                                     padding: EdgeInsets.fromLTRB(
-                                      r.x(20),
+                                      horizontalPad,
                                       0,
-                                      r.x(20),
+                                      horizontalPad,
                                       r.y(14),
                                     ),
                                     child: TextField(
@@ -155,52 +158,83 @@ class _EventsScreenState extends State<EventsScreen> {
                                       ),
                                     ),
                                   )
-                                : ListView.separated(
+                                : SingleChildScrollView(
                                     padding: EdgeInsets.fromLTRB(
-                                      r.x(23),
+                                      horizontalPad,
                                       0,
-                                      r.x(23),
+                                      horizontalPad,
                                       r.y(112) + bottomInset,
                                     ),
-                                    itemCount: events.length,
-                                    separatorBuilder: (_, _) =>
-                                        SizedBox(height: r.y(12)),
-                                    itemBuilder: (context, index) {
-                                      final expanded = _expandedIndex == index;
-                                      return AnimatedSize(
-                                        duration: const Duration(
-                                          milliseconds: 300,
-                                        ),
-                                        curve: Curves.easeOutCubic,
-                                        alignment: Alignment.topCenter,
-                                        child: AnimatedSwitcher(
-                                          duration: const Duration(
-                                            milliseconds: 200,
-                                          ),
-                                          child: expanded
-                                              ? _ExpandedEventCard(
-                                                  key: ValueKey('exp_$index'),
-                                                  event: events[index],
-                                                  r: r,
-                                                  onCollapse: () => setState(
-                                                    () => _expandedIndex = null,
+                                    child: LayoutBuilder(
+                                      builder: (context, constraints) {
+                                        final gap = r.y(12);
+                                        final itemWidth = twoColumns
+                                            ? (constraints.maxWidth - gap) / 2
+                                            : constraints.maxWidth;
+                                        return Wrap(
+                                          spacing: gap,
+                                          runSpacing: gap,
+                                          children: [
+                                            for (
+                                              var index = 0;
+                                              index < events.length;
+                                              index++
+                                            )
+                                              SizedBox(
+                                                width: _expandedIndex == index
+                                                    ? constraints.maxWidth
+                                                    : itemWidth,
+                                                child: AnimatedSize(
+                                                  duration: const Duration(
+                                                    milliseconds: 300,
                                                   ),
-                                                  onOpenMap: widget.onOpenMap,
-                                                )
-                                              : GestureDetector(
-                                                  key: ValueKey('col_$index'),
-                                                  onTap: () => setState(
-                                                    () =>
-                                                        _expandedIndex = index,
-                                                  ),
-                                                  child: _EventListCard(
-                                                    event: events[index],
-                                                    r: r,
+                                                  curve: Curves.easeOutCubic,
+                                                  alignment: Alignment.topCenter,
+                                                  child: AnimatedSwitcher(
+                                                    duration: const Duration(
+                                                      milliseconds: 220,
+                                                    ),
+                                                    child:
+                                                        _expandedIndex == index
+                                                        ? _ExpandedEventCard(
+                                                            key: ValueKey(
+                                                              'exp_$index',
+                                                            ),
+                                                            event:
+                                                                events[index],
+                                                            r: r,
+                                                            onCollapse: () =>
+                                                                setState(
+                                                                  () =>
+                                                                      _expandedIndex =
+                                                                          null,
+                                                                ),
+                                                            onOpenMap:
+                                                                widget.onOpenMap,
+                                                          )
+                                                        : GestureDetector(
+                                                            key: ValueKey(
+                                                              'col_$index',
+                                                            ),
+                                                            onTap: () => setState(
+                                                              () =>
+                                                                  _expandedIndex =
+                                                                      index,
+                                                            ),
+                                                            child:
+                                                                _EventListCard(
+                                                                  event:
+                                                                      events[index],
+                                                                  r: r,
+                                                                ),
+                                                          ),
                                                   ),
                                                 ),
-                                        ),
-                                      );
-                                    },
+                                              ),
+                                          ],
+                                        );
+                                      },
+                                    ),
                                   ),
                           ),
                         ],
@@ -293,7 +327,7 @@ class _EventFilters extends StatelessWidget {
             icon: AppAssets.filter,
             r: r,
             selected: true,
-            activeTint: selectedKind != 'Все' || true,
+            activeTint: true,
           ),
         ),
         SizedBox(width: r.x(12)),
@@ -303,7 +337,7 @@ class _EventFilters extends StatelessWidget {
             r: r,
             selected: nearbyOnly,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: r.x(8)),
+              padding: EdgeInsets.symmetric(horizontal: r.x(10)),
               child: Text(
                 'Рядом',
                 maxLines: 1,
@@ -389,25 +423,26 @@ class _FilterIcon extends StatelessWidget {
               : const Color(0xFFFCEAF1).withValues(alpha: 0.80)
         : visuals.card.withValues(alpha: visuals.dark ? 0.70 : 0.80);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+    return SizedBox(
       width: r.x(50),
       height: r.y(40),
-      decoration: BoxDecoration(
-        color: fillColor,
+      child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(15)),
+        fillColor: fillColor,
+        frostBlur: 10.0,
         boxShadow: visuals.dark
             ? null
             : [BoxShadow(color: visuals.shadow, blurRadius: 4)],
-      ),
-      alignment: Alignment.center,
-      child: SvgPicture.asset(
-        icon,
-        width: r.s(20),
-        height: r.s(20),
-        colorFilter: ColorFilter.mode(
-          (selected || activeTint) ? AppVisuals.accent : visuals.heading,
-          BlendMode.srcIn,
+        child: Center(
+          child: SvgPicture.asset(
+            icon,
+            width: r.s(20),
+            height: r.s(20),
+            colorFilter: ColorFilter.mode(
+              (selected || activeTint) ? AppVisuals.accent : visuals.heading,
+              BlendMode.srcIn,
+            ),
+          ),
         ),
       ),
     );
@@ -415,7 +450,11 @@ class _FilterIcon extends StatelessWidget {
 }
 
 class _FilterPill extends StatelessWidget {
-  const _FilterPill({required this.r, required this.child, this.selected = false});
+  const _FilterPill({
+    required this.r,
+    required this.child,
+    this.selected = false,
+  });
 
   final AppResponsive r;
   final Widget child;
@@ -428,21 +467,22 @@ class _FilterPill extends StatelessWidget {
         ? visuals.dark
               ? const Color(0xFF4D2639).withValues(alpha: 0.70)
               : const Color(0xFFFAE1EA).withValues(alpha: 0.70)
-        : visuals.card.withValues(alpha: visuals.dark ? 0.70 : 0.70);
+        : visuals.card.withValues(alpha: 0.70);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+    return SizedBox(
       height: r.y(32),
-      padding: EdgeInsets.symmetric(horizontal: r.x(10)),
-      decoration: BoxDecoration(
-        color: fillColor,
+      child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(10)),
+        fillColor: fillColor,
+        frostBlur: 10.0,
         boxShadow: visuals.dark
             ? null
             : [BoxShadow(color: visuals.shadow, blurRadius: 4)],
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: r.x(10)),
+          child: Center(child: child),
+        ),
       ),
-      alignment: Alignment.center,
-      child: child,
     );
   }
 }
@@ -542,7 +582,7 @@ class _EventListCard extends StatelessWidget {
             height: r.s(24),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: visuals.pill,
+              color: visuals.dark ? const Color(0xFF4D2639) : visuals.pill,
             ),
             child: Icon(
               Icons.chevron_right,
@@ -593,7 +633,7 @@ class _ExpandedEventCard extends StatelessWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(r.s(10)),
                       child: SizedBox(
-                        height: r.y(132),
+                        height: r.y(140),
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
@@ -673,7 +713,9 @@ class _ExpandedEventCard extends StatelessWidget {
                     height: r.s(24),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: visuals.pill,
+                      color: visuals.dark
+                          ? const Color(0xFF4D2639)
+                          : visuals.pill,
                     ),
                     child: Icon(
                       Icons.keyboard_arrow_down,
@@ -806,7 +848,7 @@ class _EventKind extends StatelessWidget {
         vertical: r.y(2),
       ),
       decoration: BoxDecoration(
-        color: visuals.pill,
+        color: visuals.dark ? const Color(0xFF4D2639) : visuals.pill,
         borderRadius: BorderRadius.circular(r.s(50)),
       ),
       child: Text(
