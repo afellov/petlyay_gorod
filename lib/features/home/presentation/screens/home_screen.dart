@@ -21,6 +21,92 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _legendExpanded = false;
+  bool _legendLiked = false;
+
+  void _openAddLegendSheet() {
+    final visuals = AppVisuals.of(context);
+    final titleCtrl = TextEditingController();
+    final textCtrl = TextEditingController();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: visuals.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          MediaQuery.viewInsetsOf(sheetCtx).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'НОВАЯ ЛЕГЕНДА',
+              style: TextStyle(
+                fontFamily: 'UNCAGE',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: visuals.heading,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: titleCtrl,
+              style: TextStyle(color: visuals.heading),
+              decoration: InputDecoration(
+                hintText: 'Заголовок места или истории',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: textCtrl,
+              maxLines: 3,
+              style: TextStyle(color: visuals.heading),
+              decoration: InputDecoration(
+                hintText: 'Расскажите свою городскую легенду…',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            ElevatedButton(
+              onPressed: () {
+                if (titleCtrl.text.trim().isEmpty ||
+                    textCtrl.text.trim().isEmpty) {
+                  return;
+                }
+                Navigator.of(sheetCtx).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Легенда отправлена на модерацию!'),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _pink,
+                foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+                minimumSize: const Size.fromHeight(48),
+              ),
+              child: const Text(
+                'ОТПРАВИТЬ',
+                style: TextStyle(fontFamily: 'Russo One', fontSize: 15),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,13 +136,25 @@ class _HomeScreenState extends State<HomeScreen> {
                             children: [
                               _LegendSection(
                                 expanded: _legendExpanded,
+                                liked: _legendLiked,
+                                onLike: () => setState(
+                                  () => _legendLiked = !_legendLiked,
+                                ),
+                                onShare: () => ScaffoldMessenger.of(context)
+                                    .showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Ссылка на легенду скопирована',
+                                        ),
+                                      ),
+                                    ),
                                 onShowComments: widget.onShowComments,
                                 onToggle: () => setState(
                                   () => _legendExpanded = !_legendExpanded,
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              const _ShareLegendBanner(),
+                              _ShareLegendBanner(onAdd: _openAddLegendSheet),
                               const SizedBox(height: 27),
                               _EventsSection(onShowAll: widget.onShowAllEvents),
                             ],
@@ -78,10 +176,16 @@ class _HomeScreenState extends State<HomeScreen> {
 class _LegendSection extends StatelessWidget {
   const _LegendSection({
     required this.expanded,
+    required this.liked,
+    required this.onLike,
+    required this.onShare,
     required this.onToggle,
     this.onShowComments,
   });
   final bool expanded;
+  final bool liked;
+  final VoidCallback onLike;
+  final VoidCallback onShare;
   final VoidCallback onToggle;
   final VoidCallback? onShowComments;
   @override
@@ -131,6 +235,9 @@ class _LegendSection extends StatelessWidget {
       const SizedBox(height: 16),
       _LegendCard(
         expanded: expanded,
+        liked: liked,
+        onLike: onLike,
+        onShare: onShare,
         onToggle: onToggle,
         onShowComments: onShowComments,
       ),
@@ -141,10 +248,16 @@ class _LegendSection extends StatelessWidget {
 class _LegendCard extends StatelessWidget {
   const _LegendCard({
     required this.expanded,
+    required this.liked,
+    required this.onLike,
+    required this.onShare,
     required this.onToggle,
     this.onShowComments,
   });
   final bool expanded;
+  final bool liked;
+  final VoidCallback onLike;
+  final VoidCallback onShare;
   final VoidCallback onToggle;
   final VoidCallback? onShowComments;
   @override
@@ -259,7 +372,7 @@ class _LegendCard extends StatelessWidget {
                         onPressed: onToggle,
                         padding: EdgeInsets.zero,
                         style: IconButton.styleFrom(
-                          backgroundColor: const Color(0xFFF9DCE8),
+                          backgroundColor: AppVisuals.of(context).reward,
                           foregroundColor: _pink,
                         ),
                         icon: const Icon(
@@ -268,8 +381,13 @@ class _LegendCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const SizedBox(width: 33),
-                  const _Metric(asset: AppAssets.heart, count: '15.6к'),
+                  const SizedBox(width: 20),
+                  _Metric(
+                    asset: AppAssets.heart,
+                    count: liked ? '15.7к' : '15.6к',
+                    highlighted: liked,
+                    onTap: onLike,
+                  ),
                   const SizedBox(width: 6),
                   _Metric(
                     asset: AppAssets.comment,
@@ -277,7 +395,7 @@ class _LegendCard extends StatelessWidget {
                     onTap: onShowComments,
                   ),
                   const SizedBox(width: 6),
-                  const _RoundAction(asset: AppAssets.share),
+                  _RoundAction(asset: AppAssets.share, onTap: onShare),
                 ],
               ),
             ],
@@ -378,32 +496,47 @@ class _LegendBullet extends StatelessWidget {
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric({required this.asset, required this.count, this.onTap});
+  const _Metric({
+    required this.asset,
+    required this.count,
+    this.highlighted = false,
+    this.onTap,
+  });
   final String asset;
   final String count;
+  final bool highlighted;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
     child: Container(
-      width: 76,
+      constraints: const BoxConstraints(minWidth: 72),
       height: 34,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: AppVisuals.of(context).dark
             ? _darkLegendSurface
             : AppVisuals.of(context).reward,
         borderRadius: BorderRadius.circular(18),
+        border: highlighted ? Border.all(color: _pink, width: 1) : null,
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SvgPicture.asset(asset, width: 20, height: 20),
+          SvgPicture.asset(
+            asset,
+            width: 18,
+            height: 18,
+            colorFilter: highlighted
+                ? const ColorFilter.mode(_pink, BlendMode.srcIn)
+                : null,
+          ),
           const SizedBox(width: 5),
           Text(
             count,
             style: TextStyle(
               fontSize: 12,
-              color: AppVisuals.of(context).heading,
+              color: highlighted ? _pink : AppVisuals.of(context).heading,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -414,24 +547,29 @@ class _Metric extends StatelessWidget {
 }
 
 class _RoundAction extends StatelessWidget {
-  const _RoundAction({required this.asset});
+  const _RoundAction({required this.asset, this.onTap});
   final String asset;
+  final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Container(
-    width: 34,
-    height: 34,
-    decoration: BoxDecoration(
-      color: AppVisuals.of(context).dark
-          ? _darkLegendSurface
-          : AppVisuals.of(context).reward,
-      shape: BoxShape.circle,
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: AppVisuals.of(context).dark
+            ? _darkLegendSurface
+            : AppVisuals.of(context).reward,
+        shape: BoxShape.circle,
+      ),
+      child: Center(child: SvgPicture.asset(asset, width: 16, height: 16)),
     ),
-    child: Center(child: SvgPicture.asset(asset, width: 16, height: 16)),
   );
 }
 
 class _ShareLegendBanner extends StatelessWidget {
-  const _ShareLegendBanner();
+  const _ShareLegendBanner({this.onAdd});
+  final VoidCallback? onAdd;
   @override
   Widget build(BuildContext context) => Container(
     height: 52,
@@ -474,20 +612,23 @@ class _ShareLegendBanner extends StatelessWidget {
             ),
           ),
         ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-          decoration: BoxDecoration(
-            color: AppVisuals.of(context).dark
-                ? _darkAddLegend
-                : const Color(0xFFE86A9A),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Text(
-            'Добавить легенду',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
+        GestureDetector(
+          onTap: onAdd,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppVisuals.of(context).dark
+                  ? _darkAddLegend
+                  : const Color(0xFFE86A9A),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Text(
+              'Добавить легенду',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -541,7 +682,10 @@ class _EventsSection extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           itemCount: _events.length,
           separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (context, i) => _EventCard(event: _events[i]),
+          itemBuilder: (context, i) => GestureDetector(
+            onTap: onShowAll,
+            child: _EventCard(event: _events[i]),
+          ),
         ),
       ),
     ],
@@ -583,7 +727,7 @@ class _EventCard extends StatelessWidget {
                   width: 42,
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppVisuals.of(context).card,
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: Column(
@@ -598,10 +742,10 @@ class _EventCard extends StatelessWidget {
                       ),
                       Text(
                         event.month,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black,
+                          color: AppVisuals.of(context).heading,
                         ),
                       ),
                     ],
@@ -617,7 +761,7 @@ class _EventCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF9DCE8),
+                    color: AppVisuals.of(context).pill,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(

@@ -17,7 +17,7 @@ class CustomBottomNavBar extends StatelessWidget {
     _NavItemData('Главная', 'assets/vectors/nav_home.svg'),
     _NavItemData('Задания', 'assets/vectors/nav_tasks.svg'),
     _NavItemData('Карта', 'assets/vectors/nav_map.svg'),
-    _NavItemData('Магазин', 'assets/vectors/nav_shop.svg', disabled: true),
+    _NavItemData('Магазин', 'assets/vectors/nav_shop.svg'),
     _NavItemData('Профиль', 'assets/vectors/nav_profile.svg'),
   ];
 
@@ -194,19 +194,17 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = data.disabled
-        ? const Color(0xFFB3B3B3)
-        : selected
+    final color = selected
         ? AppColors.active
         : textColor.withValues(alpha: .7);
 
     return Semantics(
-      button: !data.disabled,
-      enabled: !data.disabled,
+      button: true,
+      enabled: true,
       selected: selected,
       label: data.label,
       child: GestureDetector(
-        onTap: data.disabled ? null : onTap,
+        onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: SizedBox.expand(
           child: Column(
@@ -248,9 +246,8 @@ class _NavItem extends StatelessWidget {
 class _NavItemData {
   final String label;
   final String asset;
-  final bool disabled;
 
-  const _NavItemData(this.label, this.asset, {this.disabled = false});
+  const _NavItemData(this.label, this.asset);
 }
 
 abstract final class AppColors {

@@ -22,26 +22,38 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fillColor = isDark ? const Color(0xFF1F1A20) : Colors.white;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.50)
+        : Colors.black.withValues(alpha: 0.50);
+    final hintColor = isDark
+        ? Colors.white.withValues(alpha: 0.50)
+        : Colors.black.withValues(alpha: 0.40);
+    final iconColor = isDark
+        ? Colors.white.withValues(alpha: 0.65)
+        : const Color(0xFF808080);
 
     final outlineBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(15),
-      borderSide: BorderSide(color: colors.outline, width: 1.0),
+      borderRadius: BorderRadius.circular(20),
+      borderSide: BorderSide(color: borderColor, width: 1.0),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(20),
+      borderSide: const BorderSide(color: Color(0xFFDC3978), width: 1.5),
     );
 
     return TextFormField(
       controller: widget.controller,
       obscureText: _isObscure,
+      style: TextStyle(color: isDark ? Colors.white : Colors.black),
       decoration: InputDecoration(
         filled: true,
-        fillColor: colors.surface,
+        fillColor: fillColor,
         hintText: widget.hint,
-        // Добавляем вот эту строчку:
-        hintStyle: TextStyle(color: colors.onSurfaceVariant),
-        prefixIcon: Icon(widget.prefixIcon, color: colors.onSurfaceVariant),
-
-        contentPadding: const EdgeInsets.symmetric(vertical: 20),
-
+        hintStyle: TextStyle(color: hintColor, fontFamily: 'Arial'),
+        prefixIcon: Icon(widget.prefixIcon, color: iconColor),
+        contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
         suffixIcon: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
@@ -55,15 +67,13 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
               _isObscure
                   ? Icons.visibility_off_outlined
                   : Icons.visibility_outlined,
-              color: colors.onSurfaceVariant,
+              color: iconColor,
             ),
           ),
         ),
-
-        // Применяем рамку
         border: outlineBorder,
         enabledBorder: outlineBorder,
-        focusedBorder: outlineBorder,
+        focusedBorder: focusedBorder,
       ),
     );
   }

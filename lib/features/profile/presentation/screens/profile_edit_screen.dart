@@ -4,6 +4,7 @@ import 'package:walk_city/core/network/pb_client.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
 import 'package:walk_city/features/auth/data/repositories/auth_repository.dart';
+import 'package:walk_city/features/auth/presentation/screens/change_password_screen.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({
@@ -131,70 +132,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     if (mounted) widget.onBack();
   }
 
-  Future<void> _changePassword() async {
-    final oldPassword = TextEditingController();
-    final newPassword = TextEditingController();
-    final confirmPassword = TextEditingController();
-    final changed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Изменить пароль'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: oldPassword,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Текущий пароль'),
-            ),
-            TextField(
-              controller: newPassword,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Новый пароль'),
-            ),
-            TextField(
-              controller: confirmPassword,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Повторите пароль'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Отмена'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Сохранить'),
-          ),
-        ],
-      ),
-    );
-    if (changed == true && mounted) {
-      if (oldPassword.text.isEmpty ||
-          newPassword.text.length < 8 ||
-          newPassword.text != confirmPassword.text) {
-        _message(
-          'Проверьте текущий пароль и повтор нового пароля (от 8 символов).',
-        );
-      } else {
-        try {
-          await _repository.changePassword(
-            oldPassword: oldPassword.text,
-            newPassword: newPassword.text,
-          );
-          if (mounted) _message('Пароль изменён.');
-        } catch (error) {
-          if (mounted) _message('Не удалось изменить пароль: ${_error(error)}');
-        }
-      }
-    }
-    oldPassword.dispose();
-    newPassword.dispose();
-    confirmPassword.dispose();
-  }
-
   Future<void> _logout() async {
     await PbClient.clearAuthSession();
     if (mounted) widget.onLogout();
@@ -313,7 +250,11 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       _actionRow(
                         'Изменить пароль',
                         Icons.lock_outline,
-                        _changePassword,
+                        () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ChangePasswordScreen(),
+                          ),
+                        ),
                         visuals,
                       ),
                       const SizedBox(height: 16),

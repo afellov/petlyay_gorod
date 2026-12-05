@@ -9,6 +9,7 @@ import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:walk_city/features/events/presentation/screens/events_screen.dart';
 import 'package:walk_city/features/comments/presentation/screens/comments_screen.dart';
+import 'package:walk_city/features/shop/presentation/screens/shop_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -23,15 +24,6 @@ class _MainScreenState extends State<MainScreen> {
   bool _showRating = false;
   bool _showComments = false;
   bool _showProfileData = false;
-
-  // Список страниц.
-  // При переключении индексов в навбаре будет показываться нужная страница
-  final List<Widget> _screens = const [
-    HomeScreen(),
-    TasksScreen(),
-    MapScreen(),
-    SizedBox.shrink(),
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +48,6 @@ class _MainScreenState extends State<MainScreen> {
         }
       },
       child: Scaffold(
-        // Keep the area around the floating island transparent.
         extendBody: true,
         body: _showProfileData
             ? ProfileEditScreen(
@@ -90,7 +81,14 @@ class _MainScreenState extends State<MainScreen> {
                     onShowAllEvents: () => setState(() => _showEvents = true),
                     onShowComments: () => setState(() => _showComments = true),
                   ),
-                  ..._screens.skip(1),
+                  TasksScreen(
+                    onOpenMap: () => setState(() => _currentIndex = 2),
+                    onOpenShop: () => setState(() => _currentIndex = 3),
+                  ),
+                  const MapScreen(),
+                  ShopScreen(
+                    onOpenMap: () => setState(() => _currentIndex = 2),
+                  ),
                   ProfileScreen(
                     onShowRating: () => setState(() => _showRating = true),
                     onEditData: () => setState(() => _showProfileData = true),
@@ -100,7 +98,6 @@ class _MainScreenState extends State<MainScreen> {
         bottomNavigationBar: CustomBottomNavBar(
           currentIndex: _currentIndex,
           onTap: (index) {
-            if (index == 3) return;
             setState(() {
               _currentIndex = index;
               _showEvents = false;

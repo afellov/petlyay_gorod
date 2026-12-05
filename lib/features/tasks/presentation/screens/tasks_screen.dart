@@ -11,7 +11,10 @@ const _pink = Color(0xFFDC3978);
 const _darkTaskSurface = Color(0xFF462134);
 
 class TasksScreen extends StatefulWidget {
-  const TasksScreen({super.key});
+  const TasksScreen({super.key, this.onOpenMap, this.onOpenShop});
+
+  final VoidCallback? onOpenMap;
+  final VoidCallback? onOpenShop;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -19,10 +22,29 @@ class TasksScreen extends StatefulWidget {
 
 class _TasksScreenState extends State<TasksScreen> {
   bool _showMissions = false;
+  bool _showSearch = false;
+  bool _nearbyOnly = false;
+  bool _fastOnly = false;
+  String _query = '';
+  final Set<int> _favorites = {1};
+
+  List<_RoutePreview> get _filteredRoutes {
+    return _figmaRoutes.where((r) {
+      if (_fastOnly && r.difficulty == 'Сложный') return false;
+      if (_query.isNotEmpty) {
+        final q = _query.toLowerCase();
+        if (!r.title.toLowerCase().contains(q) &&
+            !r.summary.toLowerCase().contains(q)) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.transparent,
+    backgroundColor: AppVisuals.of(context).page,
     body: Stack(
       children: [
         const AppPageBackground(),
@@ -38,6 +60,7 @@ class _TasksScreenState extends State<TasksScreen> {
                     // The Figma content frame is 408 px wide within a 440 px screen.
                     final contentWidth = viewport.maxWidth - 32;
                     final scale = (contentWidth / 408).clamp(.68, 1.0);
+                    final routes = _filteredRoutes;
                     return Column(
                       children: [
                         Expanded(
@@ -70,26 +93,78 @@ class _TasksScreenState extends State<TasksScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       if (_showMissions)
-                                        MissionBanner(scale: scale)
+                                        MissionBanner(
+                                          scale: scale,
+                                          onSpendPoints: widget.onOpenShop,
+                                        )
                                       else
-                                        _RandomMarkersBanner(scale: scale),
+                                        _RandomMarkersBanner(
+                                          scale: scale,
+                                          onFindMarkers: widget.onOpenMap,
+                                        ),
                                       SizedBox(height: 24 * scale),
                                       _SearchFilters(
                                         scale: scale,
                                         missions: _showMissions,
+                                        searchOpen: _showSearch,
+                                        nearbyOnly: _nearbyOnly,
+                                        fastOnly: _fastOnly,
+                                        onToggleSearch: () => setState(() {
+                                          _showSearch = !_showSearch;
+                                          if (!_showSearch) _query = '';
+                                        }),
+                                        onToggleNearby: () => setState(
+                                          () => _nearbyOnly = !_nearbyOnly,
+                                        ),
+                                        onToggleFast: () => setState(
+                                          () => _fastOnly = !_fastOnly,
+                                        ),
                                       ),
+                                      if (_showSearch) ...[
+                                        SizedBox(height: 10 * scale),
+                                        TextField(
+                                          onChanged: (v) =>
+                                              setState(() => _query = v),
+                                          style: TextStyle(
+                                            color: AppVisuals.of(
+                                              context,
+                                            ).heading,
+                                          ),
+                                          decoration: InputDecoration(
+                                            hintText: 'Поиск маршрутов…',
+                                            prefixIcon: const Icon(
+                                              Icons.search,
+                                            ),
+                                            isDense: true,
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                       SizedBox(height: 12 * scale),
                                       if (_showMissions)
-                                        MissionList(scale: scale)
+                                        MissionList(
+                                          scale: scale,
+                                          onOpenMap: widget.onOpenMap,
+                                        )
                                       else
                                         for (
                                           var i = 0;
-                                          i < _figmaRoutes.length;
+                                          i < routes.length;
                                           i++
                                         ) ...[
                                           _RouteCard(
-                                            route: _figmaRoutes[i],
+                                            route: routes[i],
                                             scale: scale,
+                                            favorite: _favorites.contains(i),
+                                            onToggleFavorite: () => setState(
+                                              () => _favorites.contains(i)
+                                                  ? _favorites.remove(i)
+                                                  : _favorites.add(i),
+                                            ),
+                                            onStart: widget.onOpenMap,
                                           ),
                                           SizedBox(height: 12 * scale),
                                         ],
@@ -217,8 +292,9 @@ class _GlassTaskTab extends StatelessWidget {
 const _mapAsset = 'assets/images/tasks/route_map.png';
 
 class _RandomMarkersBanner extends StatelessWidget {
-  const _RandomMarkersBanner({required this.scale});
+  const _RandomMarkersBanner({required this.scale, this.onFindMarkers});
   final double scale;
+  final VoidCallback? onFindMarkers;
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
@@ -260,22 +336,25 @@ class _RandomMarkersBanner extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                width: 143 * scale,
-                height: 28 * scale,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppVisuals.of(context).dark
-                      ? _darkTaskSurface
-                      : const Color(0xFFE9669B),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'Искать метки',
-                  style: TextStyle(
-                    fontFamily: 'Russo One',
-                    fontSize: 12 * scale,
-                    color: Colors.white,
+              GestureDetector(
+                onTap: onFindMarkers,
+                child: Container(
+                  width: 143 * scale,
+                  height: 28 * scale,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppVisuals.of(context).dark
+                        ? _darkTaskSurface
+                        : const Color(0xFFE9669B),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'Искать метки',
+                    style: TextStyle(
+                      fontFamily: 'Russo One',
+                      fontSize: 12 * scale,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
@@ -429,21 +508,40 @@ class _MapArtworkPainter extends CustomPainter {
 }
 
 class _SearchFilters extends StatelessWidget {
-  const _SearchFilters({required this.scale, required this.missions});
+  const _SearchFilters({
+    required this.scale,
+    required this.missions,
+    required this.searchOpen,
+    required this.nearbyOnly,
+    required this.fastOnly,
+    required this.onToggleSearch,
+    required this.onToggleNearby,
+    required this.onToggleFast,
+  });
   final double scale;
   final bool missions;
+  final bool searchOpen;
+  final bool nearbyOnly;
+  final bool fastOnly;
+  final VoidCallback onToggleSearch;
+  final VoidCallback onToggleNearby;
+  final VoidCallback onToggleFast;
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      _FilterBox(
-        width: 50 * scale,
-        height: 40 * scale,
-        child: SvgPicture.asset(
-          AppAssets.search,
-          width: 23 * scale,
-          colorFilter: ColorFilter.mode(
-            AppVisuals.of(context).heading,
-            BlendMode.srcIn,
+      GestureDetector(
+        onTap: onToggleSearch,
+        child: _FilterBox(
+          width: 50 * scale,
+          height: 40 * scale,
+          highlighted: searchOpen,
+          child: SvgPicture.asset(
+            AppAssets.search,
+            width: 23 * scale,
+            colorFilter: ColorFilter.mode(
+              searchOpen ? _pink : AppVisuals.of(context).heading,
+              BlendMode.srcIn,
+            ),
           ),
         ),
       ),
@@ -451,42 +549,53 @@ class _SearchFilters extends StatelessWidget {
       _FilterBox(
         width: 50 * scale,
         height: 40 * scale,
-        highlighted: missions,
+        highlighted: missions || nearbyOnly || fastOnly,
         child: SvgPicture.asset(
           AppAssets.filter,
           width: 23 * scale,
           colorFilter: ColorFilter.mode(
-            missions ? _pink : AppVisuals.of(context).heading,
+            (missions || nearbyOnly || fastOnly)
+                ? _pink
+                : AppVisuals.of(context).heading,
             BlendMode.srcIn,
           ),
         ),
       ),
       SizedBox(width: 12 * scale),
-      _FilterBox(
-        width: 88 * scale,
-        height: 32 * scale,
-        highlighted: missions,
-        child: Text(
-          'Рядом',
-          style: TextStyle(
-            fontFamily: 'Arial',
-            fontSize: 14 * scale,
-            fontWeight: FontWeight.w700,
-            color: missions ? _pink : AppVisuals.of(context).heading,
+      GestureDetector(
+        onTap: onToggleNearby,
+        child: _FilterBox(
+          width: 88 * scale,
+          height: 32 * scale,
+          highlighted: missions || nearbyOnly,
+          child: Text(
+            'Рядом',
+            style: TextStyle(
+              fontFamily: 'Arial',
+              fontSize: 14 * scale,
+              fontWeight: FontWeight.w700,
+              color: (missions || nearbyOnly)
+                  ? _pink
+                  : AppVisuals.of(context).heading,
+            ),
           ),
         ),
       ),
       SizedBox(width: 12 * scale),
-      _FilterBox(
-        width: 99 * scale,
-        height: 32 * scale,
-        child: Text(
-          'До 30 мин',
-          style: TextStyle(
-            fontFamily: 'Arial',
-            fontSize: 14 * scale,
-            fontWeight: FontWeight.w700,
-            color: AppVisuals.of(context).heading,
+      GestureDetector(
+        onTap: onToggleFast,
+        child: _FilterBox(
+          width: 99 * scale,
+          height: 32 * scale,
+          highlighted: fastOnly,
+          child: Text(
+            'До 30 мин',
+            style: TextStyle(
+              fontFamily: 'Arial',
+              fontSize: 14 * scale,
+              fontWeight: FontWeight.w700,
+              color: fastOnly ? _pink : AppVisuals.of(context).heading,
+            ),
           ),
         ),
       ),
@@ -523,9 +632,18 @@ class _FilterBox extends StatelessWidget {
 }
 
 class _RouteCard extends StatelessWidget {
-  const _RouteCard({required this.route, required this.scale});
+  const _RouteCard({
+    required this.route,
+    required this.scale,
+    required this.favorite,
+    required this.onToggleFavorite,
+    this.onStart,
+  });
   final _RoutePreview route;
   final double scale;
+  final bool favorite;
+  final VoidCallback onToggleFavorite;
+  final VoidCallback? onStart;
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
@@ -679,37 +797,43 @@ class _RouteCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Container(
-                      height: 30 * scale,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: _pink,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Text(
-                        'Начать маршрут',
-                        style: TextStyle(
-                          fontFamily: 'Russo One',
-                          fontSize: 12 * scale,
-                          color: Colors.white,
+                    child: GestureDetector(
+                      onTap: onStart,
+                      child: Container(
+                        height: 30 * scale,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _pink,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Text(
+                          'Начать маршрут',
+                          style: TextStyle(
+                            fontFamily: 'Russo One',
+                            fontSize: 12 * scale,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   SizedBox(width: 8 * scale),
-                  Container(
-                    width: 30 * scale,
-                    height: 30 * scale,
-                    decoration: BoxDecoration(
-                      color: AppVisuals.of(context).dark
-                          ? _darkTaskSurface
-                          : AppVisuals.of(context).reward,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      route.favorite ? Icons.favorite : Icons.favorite_border,
-                      color: _pink,
-                      size: 18 * scale,
+                  GestureDetector(
+                    onTap: onToggleFavorite,
+                    child: Container(
+                      width: 30 * scale,
+                      height: 30 * scale,
+                      decoration: BoxDecoration(
+                        color: AppVisuals.of(context).dark
+                            ? _darkTaskSurface
+                            : AppVisuals.of(context).reward,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        favorite ? Icons.favorite : Icons.favorite_border,
+                        color: _pink,
+                        size: 18 * scale,
+                      ),
                     ),
                   ),
                 ],

@@ -16,16 +16,19 @@ class OnboardingDescription extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Text(
       text,
       textAlign: textAlign,
       style: TextStyle(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.80)
+            : Colors.black.withValues(alpha: 0.80),
         fontSize: fontSize,
         height: 1.17,
         fontWeight: fontWeight,
         letterSpacing: 0,
       ),
     );
-    
   }
 }

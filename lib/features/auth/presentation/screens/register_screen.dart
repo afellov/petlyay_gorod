@@ -9,6 +9,7 @@ import 'package:walk_city/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:walk_city/features/auth/presentation/bloc/auth_event.dart';
 import 'package:walk_city/features/auth/presentation/bloc/auth_state.dart';
 import 'package:walk_city/features/auth/presentation/screens/avatar_screen.dart';
+import 'package:walk_city/features/auth/presentation/widgets/alert_dialog.dart';
 import 'package:walk_city/features/auth/presentation/widgets/auth_title.dart';
 import 'package:walk_city/features/auth/presentation/widgets/buttons/social_buttons_row.dart';
 import 'package:walk_city/features/auth/presentation/widgets/custom_checkbox.dart';
@@ -42,9 +43,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _submitRegistration(BuildContext context) {
     if (!_isChecked) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Сначала примите условия соглашения.')),
-      );
+      showPinkAlert(context, message: 'Сначала примите условия соглашения.');
       return;
     }
 
@@ -56,9 +55,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         identity.isEmpty ||
         password.isEmpty ||
         confirmPassword.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Заполните все поля.')));
+      showPinkAlert(context, message: 'Заполните все поля.');
       return;
     }
 
@@ -69,24 +66,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final phoneDigits = identity.replaceAll(RegExp(r'\D'), '');
     final isValidPhone = phoneDigits.length >= 10 && phoneDigits.length <= 15;
     if ((isEmail && !isValidEmail) || (!isEmail && !isValidPhone)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Введите корректный email или номер телефона.'),
-        ),
+      showPinkAlert(
+        context,
+        message: 'Введите корректный email или номер телефона.',
       );
       return;
     }
     if (password != confirmPassword) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Пароли не совпадают.')));
+      showPinkAlert(context, message: 'Пароли не совпадают.');
       return;
     }
     if (password.length < 8) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Пароль должен содержать не менее 8 символов.'),
-        ),
+      showPinkAlert(
+        context,
+        message: 'Пароль должен содержать не менее 8 символов.',
       );
       return;
     }
@@ -98,36 +91,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
     final colors = Theme.of(context).colorScheme;
+    final compact = MediaQuery.sizeOf(context).width < 360;
+    final hPad = compact ? 22.0 : 37.0;
+
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: visuals.page,
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
-          // Слушаем: Если Блок крикнул "УСПЕХ"
           if (state is AuthSuccess) {
-            // ВОТ ТЕПЕРЬ ПЕРЕХОДИМ!
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const AvatarScreen()),
             );
           }
 
-          // Слушаем: Если Блок крикнул "ОШИБКА"
           if (state is AuthFailure) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: colors.error,
-              ),
-            );
+            showPinkAlert(context, message: state.message);
           }
         },
 
-        // старый код продолжается тут
         child: Stack(
           children: [
-            // Фон (розовые точки)
-            if (AppVisuals.of(context).dark)
+            if (visuals.dark)
               const AppPageBackground()
             else
               Positioned(
@@ -140,7 +127,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
             SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 37),
+                padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 24),
                 child: Column(
                   children: [
                     const SizedBox(height: 27),
@@ -152,13 +139,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       fontSize: 28,
                     ),
 
-                    const Text(
+                    const SizedBox(height: 6),
+
+                    Text(
                       "и начинай исследовать!",
-                      style: TextStyle(fontSize: 16),
+                      style: TextStyle(fontSize: 16, color: visuals.body),
                     ),
                     const SizedBox(height: 26),
 
-                    // ПОЛЯ ВВОДА
                     CustomTextField(
                       hint: "Имя",
                       icon: Icons.person_outline,
@@ -175,7 +163,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 18),
 
-                    // На экране логина:
                     PasswordTextField(
                       hint: "Пароль",
                       prefixIcon: Icons.lock_outline,
@@ -184,16 +171,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     const SizedBox(height: 18),
 
-                    // На экране логина:
                     PasswordTextField(
-                      hint: "Повторный пароль",
+                      hint: "Повторите пароль",
                       prefixIcon: Icons.lock_outline,
                       controller: _passwordConfirmController,
                     ),
 
                     const SizedBox(height: 18),
 
-                    // ЧЕКБОКС (Используем компонент)
                     Row(
                       children: [
                         CustomCheckbox(
@@ -205,26 +190,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(width: 12),
 
                         Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              style: TextStyle(
-                                color: colors.onSurfaceVariant,
-                                fontSize: 12,
-                              ),
-                              children: [
-                                const TextSpan(text: 'Я принимаю условия\n'),
-                                TextSpan(
-                                  text: 'пользовательского соглашения',
-                                  style: TextStyle(color: colors.primary),
+                          child: GestureDetector(
+                            onTap: () =>
+                                setState(() => _isChecked = !_isChecked),
+                            child: Text.rich(
+                              TextSpan(
+                                style: TextStyle(
+                                  color: visuals.muted,
+                                  fontSize: 14,
                                 ),
-                              ],
+                                children: [
+                                  const TextSpan(
+                                    text: 'Я принимаю условия\n',
+                                  ),
+                                  TextSpan(
+                                    text: 'пользовательского соглашения',
+                                    style: TextStyle(color: visuals.accentText),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 30),
+                    const SizedBox(height: 28),
 
                     BlocBuilder<AuthBloc, AuthState>(
                       builder: (context, state) => state is AuthLoading
@@ -238,38 +229,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             )
                           : AppButton(
                               height: 60,
-                              fontSize: 18,
+                              fontSize: compact ? 15 : 17,
                               text: 'ЗАРЕГИСТРИРОВАТЬСЯ',
                               onTap: () => _submitRegistration(context),
                             ),
                     ),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 28),
 
-                    // ДИВАЙДЕР
                     const OrDivider(text: "или зарегистрироваться через"),
-                    const SizedBox(height: 11),
+                    const SizedBox(height: 12),
 
-                    // СОЦСЕТИ
                     const SocialButtonsRow(),
                     const SizedBox(height: 18),
 
-                    // самый нижний текст
                     Text.rich(
                       textAlign: TextAlign.center,
                       TextSpan(
                         style: TextStyle(
-                          fontSize: 12,
-                          color: colors.onSurfaceVariant,
+                          fontSize: 15,
+                          color: visuals.muted,
                         ),
                         children: [
                           const TextSpan(text: "Уже есть аккаунт? "),
-
-                          // Кликабельная часть 1
                           TextSpan(
                             text: "Войти",
                             style: TextStyle(
-                              color: colors.primary,
+                              color: visuals.accentText,
                               fontWeight: FontWeight.bold,
                             ),
                             recognizer: TapGestureRecognizer()

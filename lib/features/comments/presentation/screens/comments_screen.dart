@@ -22,9 +22,14 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   void _replyTo(int index, String name) {
     var draft = '';
+    final visuals = AppVisuals.of(context);
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: visuals.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.fromLTRB(
           16,
@@ -37,6 +42,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
             Expanded(
               child: TextField(
                 autofocus: true,
+                style: TextStyle(color: visuals.heading),
                 onChanged: (value) => draft = value,
                 decoration: InputDecoration(hintText: 'Ответить $name'),
               ),
@@ -92,53 +98,60 @@ class _CommentsScreenState extends State<CommentsScreen> {
                               ),
                             ),
                           ),
-                          PopupMenuButton<bool>(
-                            initialValue: newestFirst,
-                            onSelected: (value) =>
-                                setState(() => newestFirst = value),
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: true,
-                                child: Text('Сначала новые'),
-                              ),
-                              PopupMenuItem(
-                                value: false,
-                                child: Text('Сначала старые'),
-                              ),
-                            ],
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 9,
-                              ),
-                              decoration: BoxDecoration(
-                                color: visuals.card,
-                                borderRadius: BorderRadius.circular(10),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: visuals.shadow,
-                                    blurRadius: 4,
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    newestFirst
-                                        ? 'Сначала новые'
-                                        : 'Сначала старые',
-                                    style: TextStyle(
-                                      color: visuals.heading,
-                                      fontWeight: FontWeight.w700,
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: PopupMenuButton<bool>(
+                              initialValue: newestFirst,
+                              onSelected: (value) =>
+                                  setState(() => newestFirst = value),
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                  value: true,
+                                  child: Text('Сначала новые'),
+                                ),
+                                PopupMenuItem(
+                                  value: false,
+                                  child: Text('Сначала старые'),
+                                ),
+                              ],
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 9,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: visuals.card,
+                                  borderRadius: BorderRadius.circular(10),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: visuals.shadow,
+                                      blurRadius: 4,
                                     ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Icon(
-                                    Icons.keyboard_arrow_down,
-                                    color: visuals.heading,
-                                  ),
-                                ],
+                                  ],
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        newestFirst
+                                            ? 'Сначала новые'
+                                            : 'Сначала старые',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: visuals.heading,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Icon(
+                                      Icons.keyboard_arrow_down,
+                                      color: visuals.heading,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -195,10 +208,13 @@ class _CommentsScreenState extends State<CommentsScreen> {
                                     ? Icons.keyboard_arrow_up
                                     : Icons.keyboard_arrow_down,
                               ),
-                              label: Text(
-                                repliesExpanded
-                                    ? 'Скрыть'
-                                    : '—  Посмотреть 4 ответа',
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  repliesExpanded
+                                      ? 'Скрыть'
+                                      : '—  Посмотреть 4 ответа',
+                                ),
                               ),
                               style: TextButton.styleFrom(
                                 foregroundColor: visuals.muted,

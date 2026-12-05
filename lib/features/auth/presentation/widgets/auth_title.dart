@@ -16,29 +16,33 @@ class AuthTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final pinkColor = isAllBlack ? colors.onSurface : colors.primary;
-    final blackColor = colors.onSurface;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final baseColor = isDark ? Colors.white : Colors.black;
+    final pinkColor = isAllBlack ? baseColor : const Color(0xFFDC3978);
+    final trimmedPink = pinkText.trim();
 
-    return Text.rich(
-      textAlign: TextAlign.center,
-      TextSpan(
-        style: TextStyle(
-          fontFamily: 'UNCAGE',
-          fontSize: fontSize,
-          fontWeight: FontWeight.w700,
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text.rich(
+        textAlign: TextAlign.center,
+        TextSpan(
+          style: TextStyle(
+            fontFamily: 'UNCAGE',
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+          ),
+          children: [
+            if (trimmedPink.isNotEmpty)
+              TextSpan(
+                text: "${trimmedPink.toUpperCase()} ",
+                style: TextStyle(color: pinkColor),
+              ),
+            TextSpan(
+              text: blackText.toUpperCase(),
+              style: TextStyle(color: baseColor),
+            ),
+          ],
         ),
-        children: [
-          TextSpan(
-            text: "${pinkText.toUpperCase()} ",
-            style: TextStyle(color: pinkColor), // Цвет меняется сам
-          ),
-
-          TextSpan(
-            text: blackText.toUpperCase(),
-            style: TextStyle(color: blackColor),
-          ),
-        ],
       ),
     );
   }

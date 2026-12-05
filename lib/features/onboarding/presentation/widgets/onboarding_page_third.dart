@@ -8,32 +8,49 @@ class OnboardingPageThird extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? Colors.black : Colors.white;
+    final compact = MediaQuery.sizeOf(context).height < 680;
+
     return Stack(
       children: [
         Positioned.fill(
           child: Image.asset(
-            'assets/images/onboarding/cat_final.png',
+            isDark
+                ? 'assets/images/onboarding/cat_final_dark.png'
+                : 'assets/images/onboarding/cat_final.png',
             fit: BoxFit.cover,
-
             alignment: Alignment.topCenter,
           ),
         ),
-
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 120,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [bgColor.withValues(alpha: 0), bgColor],
+              ),
+            ),
+          ),
+        ),
         SafeArea(
+          bottom: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 37),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 60),
-            
+                SizedBox(height: compact ? 24 : 56),
                 OnboardingTitle(mainText: "ГОТОВЫ\n", pinkText: "НАЧАТЬ?"),
-            
-                const SizedBox(height: 20),
-            
+                SizedBox(height: compact ? 12 : 20),
                 OnboardingDescription(
                   text: "Твой путь по Новокузнецку начинается прямо сейчас",
-                  fontSize: 18,
+                  fontSize: compact ? 16 : 18,
                   fontWeight: FontWeight.w500,
                   textAlign: TextAlign.start,
                 ),

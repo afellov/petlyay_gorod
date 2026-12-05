@@ -4,11 +4,12 @@ import 'package:walk_city/core/widgets/custom_app_bar.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/profile_avatar_edit_screen.dart';
+import 'package:walk_city/features/profile/presentation/screens/support_chat_screen.dart';
 import 'package:walk_city/features/profile/presentation/widgets/profile_action_buttons.dart';
 import 'package:walk_city/features/profile/presentation/widgets/profile_avatar_header.dart';
 import 'package:walk_city/features/profile/presentation/widgets/profile_stats_card.dart';
 import 'package:walk_city/features/profile/presentation/widgets/rating_widgets.dart';
-import 'package:walk_city/features/qr/presentation/screens/qr_placeholder_screen.dart';
+import 'package:walk_city/features/qr/presentation/screens/qr_code_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -94,15 +95,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onEditPhoto: () =>
                               _open(const ProfileAvatarEditScreen()),
                           onEditData: widget.onEditData,
-                          onQr: () => _open(const QrPlaceholderScreen()),
-                          onSupport: () =>
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Контакт службы поддержки ещё не настроен.',
-                                  ),
-                                ),
-                              ),
+                          onQr: () => _open(const QrCodeScreen()),
+                          onSupport: () => _open(const SupportChatScreen()),
                         ),
                         const SizedBox(height: 16),
                         Card(

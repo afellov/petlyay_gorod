@@ -24,11 +24,31 @@ class EventsScreen extends StatefulWidget {
 
 class _EventsScreenState extends State<EventsScreen> {
   int? expandedIndex;
+  bool _showSearch = false;
+  bool _nearbyOnly = true;
+  String _selectedKind = 'Все';
+  String _query = '';
+
+  List<EventData> get _filteredEvents {
+    return allEvents.where((e) {
+      if (_selectedKind != 'Все' && e.kind != _selectedKind) return false;
+      if (_query.isNotEmpty) {
+        final q = _query.toLowerCase();
+        if (!e.title.toLowerCase().contains(q) &&
+            !e.place.toLowerCase().contains(q) &&
+            !e.kind.toLowerCase().contains(q)) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final scale = ((width - 32) / 408).clamp(.78, 1.1);
+    final events = _filteredEvents;
 
     return Scaffold(
       backgroundColor: AppVisuals.of(context).page,
@@ -61,19 +81,57 @@ class _EventsScreenState extends State<EventsScreen> {
                           20 * scale,
                           16 * scale,
                           20 * scale,
-                          28 * scale,
+                          _showSearch ? 10 : 20 * scale,
                         ),
-                        child: _EventFilters(scale: scale),
+                        child: _EventFilters(
+                          scale: scale,
+                          searchOpen: _showSearch,
+                          nearbyOnly: _nearbyOnly,
+                          selectedKind: _selectedKind,
+                          onToggleSearch: () => setState(() {
+                            _showSearch = !_showSearch;
+                            if (!_showSearch) _query = '';
+                          }),
+                          onToggleNearby: () =>
+                              setState(() => _nearbyOnly = !_nearbyOnly),
+                          onSelectKind: (kind) => setState(() {
+                            _selectedKind = kind;
+                            expandedIndex = null;
+                          }),
+                        ),
                       ),
+                      if (_showSearch)
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            20 * scale,
+                            0,
+                            20 * scale,
+                            14 * scale,
+                          ),
+                          child: TextField(
+                            onChanged: (v) => setState(() => _query = v),
+                            style: TextStyle(
+                              color: AppVisuals.of(context).heading,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Поиск мероприятий…',
+                              prefixIcon: const Icon(Icons.search),
+                              isDense: true,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ),
                       Expanded(
                         child: ListView.separated(
                           padding: EdgeInsets.fromLTRB(
-                            23 * scale,
+                            20 * scale,
                             0,
-                            25 * scale,
+                            20 * scale,
                             118,
                           ),
-                          itemCount: allEvents.length,
+                          itemCount: events.length,
                           separatorBuilder: (_, _) =>
                               SizedBox(height: 12 * scale),
                           itemBuilder: (context, index) => AnimatedCrossFade(
@@ -88,12 +146,12 @@ class _EventsScreenState extends State<EventsScreen> {
                               onTap: () =>
                                   setState(() => expandedIndex = index),
                               child: _EventListCard(
-                                event: allEvents[index],
+                                event: events[index],
                                 scale: scale,
                               ),
                             ),
                             secondChild: _ExpandedEventCard(
-                              event: allEvents[index],
+                              event: events[index],
                               scale: scale,
                               onCollapse: () =>
                                   setState(() => expandedIndex = null),
@@ -141,56 +199,104 @@ class _BackButton extends StatelessWidget {
 }
 
 class _EventFilters extends StatelessWidget {
-  const _EventFilters({required this.scale});
+  const _EventFilters({
+    required this.scale,
+    required this.searchOpen,
+    required this.nearbyOnly,
+    required this.selectedKind,
+    required this.onToggleSearch,
+    required this.onToggleNearby,
+    required this.onSelectKind,
+  });
 
   final double scale;
+  final bool searchOpen;
+  final bool nearbyOnly;
+  final String selectedKind;
+  final VoidCallback onToggleSearch;
+  final VoidCallback onToggleNearby;
+  final ValueChanged<String> onSelectKind;
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      _FilterIcon(icon: AppAssets.search, scale: scale),
-      SizedBox(width: 12 * scale),
-      _FilterIcon(icon: AppAssets.filter, scale: scale, selected: true),
-      SizedBox(width: 12 * scale),
-      SizedBox(
-        width: 88 * scale,
+      GestureDetector(
+        onTap: onToggleSearch,
+        child: _FilterIcon(
+          icon: AppAssets.search,
+          scale: scale,
+          selected: searchOpen,
+        ),
+      ),
+      SizedBox(width: 10 * scale),
+      PopupMenuButton<String>(
+        initialValue: selectedKind,
+        onSelected: onSelectKind,
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: 'Все', child: Text('Все типы')),
+          PopupMenuItem(value: 'лекция', child: Text('Лекции')),
+          PopupMenuItem(value: 'экскурсия', child: Text('Экскурсии')),
+        ],
+        child: _FilterIcon(
+          icon: AppAssets.filter,
+          scale: scale,
+          selected: selectedKind != 'Все',
+        ),
+      ),
+      SizedBox(width: 10 * scale),
+      GestureDetector(
+        onTap: onToggleNearby,
         child: _FilterPill(
           scale: scale,
-          height: 32,
-          selected: true,
+          height: 36,
+          selected: nearbyOnly,
           child: Text(
             'Рядом',
             maxLines: 1,
             style: TextStyle(
-              color: AppVisuals.accent,
+              color: nearbyOnly
+                  ? AppVisuals.accent
+                  : AppVisuals.of(context).heading,
               fontSize: 12 * scale,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
       ),
-      SizedBox(width: 12 * scale),
-      SizedBox(
-        width: 152 * scale,
-        child: _FilterPill(
-          scale: scale,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  'Выбрать дату',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppVisuals.of(context).heading,
-                    fontSize: 12 * scale,
-                    fontWeight: FontWeight.w700,
+      SizedBox(width: 10 * scale),
+      Expanded(
+        child: PopupMenuButton<String>(
+          initialValue: selectedKind,
+          onSelected: onSelectKind,
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'Все', child: Text('Любая дата')),
+            PopupMenuItem(value: 'лекция', child: Text('24 мая')),
+            PopupMenuItem(value: 'экскурсия', child: Text('10 апреля')),
+          ],
+          child: _FilterPill(
+            scale: scale,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    selectedKind == 'Все' ? 'Выбрать дату' : selectedKind,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppVisuals.of(context).heading,
+                      fontSize: 12 * scale,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              Icon(Icons.keyboard_arrow_down, size: 17 * scale),
-            ],
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  size: 17 * scale,
+                  color: AppVisuals.of(context).heading,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -420,8 +526,7 @@ class _ExpandedEventCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 321 * scale,
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/app_button.dart';
+import 'package:walk_city/core/widgets/custom_text_field.dart';
 import 'package:walk_city/features/auth/data/repositories/auth_repository.dart';
+import 'package:walk_city/features/auth/presentation/widgets/alert_dialog.dart';
+import 'package:walk_city/features/auth/presentation/widgets/auth_title.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -22,8 +26,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _send() async {
     final email = _emailController.text.trim();
     if (!email.contains('@')) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Введите email, связанный с аккаунтом.')),
+      await showPinkAlert(
+        context,
+        message: 'Введите email, связанный с аккаунтом.',
       );
       return;
     }
@@ -31,22 +36,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     try {
       await AuthRepository().requestPasswordReset(email);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
+        await showPinkAlert(
+          context,
+          message:
               'Если аккаунт найден, письмо для сброса пароля будет отправлено.',
-            ),
-          ),
         );
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
+        await showPinkAlert(
+          context,
+          message:
               'Не удалось отправить письмо. Проверьте подключение и настройки почты сервера.',
-            ),
-          ),
         );
       }
     } finally {
@@ -55,33 +56,81 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Восстановление доступа')),
-    body: ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(
-          'Укажите email аккаунта. PocketBase отправит письмо со ссылкой для сброса пароля.',
-          style: Theme.of(context).textTheme.bodyLarge,
-        ),
-        const SizedBox(height: 24),
-        TextField(
-          controller: _emailController,
-          keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(labelText: 'Email'),
-          onSubmitted: (_) => _send(),
-        ),
-        const SizedBox(height: 24),
-        AppButton(
-          height: 60,
-          fontSize: 18,
-          text: _sending ? 'ОТПРАВЛЯЕМ…' : 'ОТПРАВИТЬ ПИСЬМО',
-          onTap: () {
-            if (!_sending) _send();
-          },
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
+    final isDark = visuals.dark;
+
+    return Scaffold(
+      backgroundColor: visuals.page,
+      body: Stack(
+        children: [
+          const AppPageBackground(),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(28, 16, 28, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Material(
+                      color:
+                          isDark ? const Color(0xFF2D262E) : Colors.white,
+                      borderRadius: BorderRadius.circular(5),
+                      elevation: 2,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(5),
+                        onTap: () => Navigator.of(context).maybePop(),
+                        child: SizedBox(
+                          width: 32,
+                          height: 32,
+                          child: Icon(
+                            Icons.chevron_left_rounded,
+                            color: visuals.heading,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  const AuthTitle(
+                    pinkText: 'ВОССТАНОВЛЕНИЕ',
+                    blackText: 'ПАРОЛЯ',
+                    fontSize: 26,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Укажите email аккаунта. Мы отправим письмо со ссылкой для сброса пароля.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Arial',
+                      fontSize: 15,
+                      height: 1.3,
+                      color: visuals.body,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  CustomTextField(
+                    hint: 'Email',
+                    icon: Icons.email_outlined,
+                    controller: _emailController,
+                  ),
+                  const SizedBox(height: 28),
+                  AppButton(
+                    height: 58,
+                    fontSize: 17,
+                    text: _sending ? 'ОТПРАВЛЯЕМ…' : 'ОТПРАВИТЬ ПИСЬМО',
+                    onTap: () {
+                      if (!_sending) _send();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

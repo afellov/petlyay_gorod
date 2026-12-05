@@ -14,26 +14,35 @@ class OnboardingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final compact = MediaQuery.sizeOf(context).width < 360;
+    final bgColor = isDark ? Colors.black : Colors.white;
+    final borderColor = isDark ? Colors.white : Colors.black;
+    final titleColor = isDark ? Colors.white : Colors.black;
+    final descColor = isDark
+        ? Colors.white.withValues(alpha: 0.90)
+        : Colors.black.withValues(alpha: 0.80);
+
     return Container(
       decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.outline),
+        color: bgColor,
+        border: Border.all(color: borderColor, width: 1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Padding(
-        padding: const EdgeInsets.only(
-          top: 20,
-          bottom: 18,
-          left: 16,
-          right: 15,
+        padding: EdgeInsets.symmetric(
+          vertical: compact ? 14 : 18,
+          horizontal: compact ? 12 : 16,
         ),
         child: Row(
           children: [
-            //! переделать под svg и импортировать другие фотки (.svg)
-            Image.asset(iconPath, width: 67, height: 67, fit: BoxFit.contain),
-
-            SizedBox(width: 20),
+            Image.asset(
+              iconPath,
+              width: compact ? 52 : 64,
+              height: compact ? 52 : 64,
+              fit: BoxFit.contain,
+            ),
+            SizedBox(width: compact ? 14 : 20),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,23 +51,21 @@ class OnboardingCard extends StatelessWidget {
                     title,
                     style: TextStyle(
                       fontFamily: 'Bebas Neue Cyrillic',
-                      color: colors.onSurface,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      height: 1.01,
-                      letterSpacing: 0,
+                      color: titleColor,
+                      fontSize: compact ? 22 : 26,
+                      fontWeight: FontWeight.w400,
+                      height: 1.02,
                     ),
                   ),
-
-                  SizedBox(height: 10),
-
+                  const SizedBox(height: 6),
                   Text(
                     desc,
                     style: TextStyle(
-                      fontSize: 16,
+                      fontFamily: 'Arial',
+                      color: descColor,
+                      fontSize: compact ? 14 : 16,
                       fontWeight: FontWeight.w700,
-                      height: 1.17,
-                      letterSpacing: 0,
+                      height: 1.18,
                     ),
                   ),
                 ],

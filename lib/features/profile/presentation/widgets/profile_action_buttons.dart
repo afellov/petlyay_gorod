@@ -18,17 +18,37 @@ class ProfileActionButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _item(
-          context,
-          Icons.add_a_photo_outlined,
-          'Изменить фото',
-          onEditPhoto,
+        Expanded(
+          child: _item(
+            context,
+            Icons.add_a_photo_outlined,
+            'Изменить фото',
+            onEditPhoto,
+          ),
         ),
-        _item(context, Icons.edit_outlined, 'Изменить данные', onEditData),
-        _item(context, Icons.qr_code_2, 'QR-код', onQr),
-        _item(context, Icons.chat_bubble_outline, 'Поддержка', onSupport),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _item(
+            context,
+            Icons.edit_outlined,
+            'Изменить данные',
+            onEditData,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _item(context, Icons.qr_code_2, 'QR-код', onQr),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _item(
+            context,
+            Icons.chat_bubble_outline,
+            'Поддержка',
+            onSupport,
+          ),
+        ),
       ],
     );
   }
@@ -44,7 +64,6 @@ class ProfileActionButtons extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        width: 78,
         height: 78,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(

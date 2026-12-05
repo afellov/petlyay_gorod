@@ -12,8 +12,9 @@ abstract final class MissionArtwork {
 }
 
 class MissionBanner extends StatelessWidget {
-  const MissionBanner({super.key, required this.scale});
+  const MissionBanner({super.key, required this.scale, this.onSpendPoints});
   final double scale;
+  final VoidCallback? onSpendPoints;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -63,22 +64,25 @@ class MissionBanner extends StatelessWidget {
             Positioned(
               bottom: 10 * scale,
               left: inset,
-              child: Container(
-                width: 143 * scale,
-                height: 28 * scale,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppVisuals.of(context).dark
-                      ? const Color(0xFF462134)
-                      : const Color(0xFFE9669B),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'Потратить баллы',
-                  style: TextStyle(
-                    fontFamily: 'Russo One',
-                    fontSize: 11 * scale,
-                    color: Colors.white,
+              child: GestureDetector(
+                onTap: onSpendPoints,
+                child: Container(
+                  width: 143 * scale,
+                  height: 28 * scale,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppVisuals.of(context).dark
+                        ? const Color(0xFF462134)
+                        : const Color(0xFFE9669B),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'Потратить баллы',
+                    style: TextStyle(
+                      fontFamily: 'Russo One',
+                      fontSize: 11 * scale,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
@@ -98,13 +102,14 @@ class MissionBanner extends StatelessWidget {
 }
 
 class MissionList extends StatelessWidget {
-  const MissionList({super.key, required this.scale});
+  const MissionList({super.key, required this.scale, this.onOpenMap});
   final double scale;
+  final VoidCallback? onOpenMap;
   @override
   Widget build(BuildContext context) => Column(
     children: [
       for (final mission in _missions) ...[
-        MissionCard(mission: mission, scale: scale),
+        MissionCard(mission: mission, scale: scale, onOpenMap: onOpenMap),
         SizedBox(height: 12 * scale),
       ],
     ],
@@ -112,9 +117,15 @@ class MissionList extends StatelessWidget {
 }
 
 class MissionCard extends StatelessWidget {
-  const MissionCard({super.key, required this.mission, required this.scale});
+  const MissionCard({
+    super.key,
+    required this.mission,
+    required this.scale,
+    this.onOpenMap,
+  });
   final MissionPreview mission;
   final double scale;
+  final VoidCallback? onOpenMap;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -162,8 +173,7 @@ class MissionCard extends StatelessWidget {
           ),
         ),
         SizedBox(width: 12 * scale),
-        SizedBox(
-          width: 188 * scale,
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -193,22 +203,25 @@ class MissionCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                height: 30 * scale,
-                width: double.infinity,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: _pink,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'Посмотреть на карте',
-                    style: TextStyle(
-                      fontFamily: 'Russo One',
-                      fontSize: 11 * scale,
-                      color: Colors.white,
+              GestureDetector(
+                onTap: onOpenMap,
+                child: Container(
+                  height: 30 * scale,
+                  width: double.infinity,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _pink,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Посмотреть на карте',
+                      style: TextStyle(
+                        fontFamily: 'Russo One',
+                        fontSize: 11 * scale,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),

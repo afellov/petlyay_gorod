@@ -15,34 +15,35 @@ class OnboardingTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final fontSize = screenWidth < 360 ? 34.0 : (screenWidth < 400 ? 42.0 : 48.0);
+
     return Text.rich(
       TextSpan(
         style: TextStyle(
           fontFamily: 'UNCAGE',
-          fontSize: 48,
-          height: 0.9,
-
+          fontSize: fontSize,
+          height: 0.92,
           fontWeight: FontWeight.w700,
         ),
         children: [
           TextSpan(
             text: mainText,
             style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
+              color: isDark ? Colors.white : Colors.black,
               letterSpacing: 0.48,
             ),
           ),
-
           TextSpan(
             text: pinkText,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
+            style: const TextStyle(
+              color: Color(0xFFDC3978),
               letterSpacing: 0.48,
             ),
           ),
         ],
       ),
-
       textAlign: isCentered ? TextAlign.center : TextAlign.start,
     );
   }
