@@ -1,11 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
 import 'package:walk_city/core/widgets/liquid_glass.dart';
 import 'package:walk_city/core/widgets/smooth_motion.dart';
 import 'package:walk_city/features/events/data/event_data.dart';
@@ -15,10 +14,12 @@ class EventsScreen extends StatefulWidget {
     super.key,
     required this.onBack,
     required this.onOpenMap,
+    this.initialExpandedIndex,
   });
 
   final VoidCallback onBack;
   final VoidCallback onOpenMap;
+  final int? initialExpandedIndex;
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -31,6 +32,15 @@ class _EventsScreenState extends State<EventsScreen> {
   String _selectedKind = 'Все';
   String _selectedDate = 'Все';
   String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final target = widget.initialExpandedIndex;
+    if (target != null && target >= 0 && target < allEvents.length) {
+      _expandedIndex = target;
+    }
+  }
 
   List<EventData> get _filteredEvents {
     return allEvents.where((e) {
@@ -55,11 +65,10 @@ class _EventsScreenState extends State<EventsScreen> {
     final r = AppResponsive(context);
     final visuals = AppVisuals.of(context);
     final events = _filteredEvents;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final barHeight = r.y(64).clamp(56.0, 64.0);
-    final navTop = math.max(bottomInset, r.y(16)) + barHeight;
-    final scrollBottomPad = navTop + r.y(12);
-    final horizontalPad = (r.screenWidth * 0.04).clamp(r.x(20), 36.0);
+    final scrollBottomPad = BottomNavClearance.of(context) + r.y(14);
+    final horizontalPad = r.screenWidth <= 500
+        ? r.x(16)
+        : (r.screenWidth * 0.04).clamp(16.0, 36.0);
     final twoColumns = r.screenWidth >= 740;
 
     return Scaffold(
@@ -124,7 +133,7 @@ class _EventsScreenState extends State<EventsScreen> {
                             ),
                           ),
                           AnimatedSize(
-                            duration: const Duration(milliseconds: 220),
+                            duration: const Duration(milliseconds: 200),
                             curve: Curves.easeOutCubic,
                             child: _showSearch
                                 ? Padding(
@@ -159,7 +168,7 @@ class _EventsScreenState extends State<EventsScreen> {
                                       'По выбранным фильтрам событий нет',
                                       style: TextStyle(
                                         fontFamily: 'Arial',
-                                        fontSize: r.f(14, min: 12),
+                                        fontSize: r.f(14),
                                         color: visuals.muted,
                                       ),
                                     ),
@@ -186,38 +195,47 @@ class _EventsScreenState extends State<EventsScreen> {
                                               index < events.length;
                                               index++
                                             )
-                                              SizedBox(
-                                                width: _expandedIndex == index
-                                                    ? constraints.maxWidth
-                                                    : itemWidth,
-                                                child: SmoothExpandSwitcher(
-                                                  expanded:
-                                                      _expandedIndex == index,
-                                                  collapsedChild: PressScale(
-                                                    pressedScale: 0.985,
-                                                    onTap: () => setState(
-                                                      () =>
-                                                          _expandedIndex =
-                                                              index,
-                                                    ),
-                                                    child: _EventListCard(
-                                                      event: events[index],
-                                                      r: r,
-                                                    ),
+                                              RepaintBoundary(
+                                                child: AnimatedContainer(
+                                                  duration: const Duration(
+                                                    milliseconds: 300,
                                                   ),
-                                                  expandedChild:
-                                                      _ExpandedEventCard(
+                                                  curve: Curves.easeInOutCubic,
+                                                  width: _expandedIndex == index
+                                                      ? constraints.maxWidth
+                                                      : itemWidth,
+                                                  child: SmoothExpandSwitcher(
+                                                    duration: const Duration(
+                                                      milliseconds: 300,
+                                                    ),
+                                                    expanded:
+                                                        _expandedIndex == index,
+                                                    collapsedChild: GestureDetector(
+                                                      behavior:
+                                                          HitTestBehavior.opaque,
+                                                      onTap: () => setState(
+                                                        () => _expandedIndex =
+                                                            index,
+                                                      ),
+                                                      child: _EventListCard(
                                                         event: events[index],
                                                         r: r,
-                                                        onCollapse: () =>
-                                                            setState(
-                                                              () =>
-                                                                  _expandedIndex =
-                                                                      null,
-                                                            ),
-                                                        onOpenMap:
-                                                            widget.onOpenMap,
                                                       ),
+                                                    ),
+                                                    expandedChild:
+                                                        _ExpandedEventCard(
+                                                          event: events[index],
+                                                          r: r,
+                                                          onCollapse: () =>
+                                                              setState(
+                                                                () =>
+                                                                    _expandedIndex =
+                                                                        null,
+                                                              ),
+                                                          onOpenMap:
+                                                              widget.onOpenMap,
+                                                        ),
+                                                  ),
                                                 ),
                                               ),
                                           ],
@@ -250,12 +268,12 @@ class _BackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final size = r.s(32);
-    return Material(
-      color: visuals.card,
-      elevation: visuals.dark ? 0 : 1,
-      borderRadius: BorderRadius.circular(r.s(5)),
-      child: InkWell(
-        onTap: onPressed,
+    return PressScale(
+      onTap: onPressed,
+      pressedScale: 0.92,
+      child: Material(
+        color: visuals.card,
+        elevation: visuals.dark ? 0 : 1,
         borderRadius: BorderRadius.circular(r.s(5)),
         child: SizedBox(
           width: size,
@@ -333,7 +351,7 @@ class _EventFilters extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Arial',
                   color: nearbyOnly ? AppVisuals.accent : visuals.heading,
-                  fontSize: r.f(14, min: 11.5),
+                  fontSize: r.f(14),
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -367,7 +385,7 @@ class _EventFilters extends StatelessWidget {
                         color: selectedDate != 'Все'
                             ? AppVisuals.accent
                             : visuals.heading,
-                        fontSize: r.f(14, min: 11.5),
+                        fontSize: r.f(14),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -420,7 +438,7 @@ class _FilterIcon extends StatelessWidget {
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(15)),
         fillColor: fillColor,
-        frostBlur: 5.5,
+        frostBlur: 0,
         refraction: false,
         child: Center(
           child: SvgPicture.asset(
@@ -465,7 +483,7 @@ class _FilterPill extends StatelessWidget {
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(10)),
         fillColor: fillColor,
-        frostBlur: 5.5,
+        frostBlur: 0,
         refraction: false,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: r.x(10)),
@@ -504,7 +522,12 @@ class _EventListCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(event.asset, fit: BoxFit.cover),
+                  Image.asset(
+                    event.asset,
+                    cacheWidth: 720,
+                    gaplessPlayback: true,
+                    fit: BoxFit.cover,
+                  ),
                   Positioned(
                     left: r.x(4.5),
                     top: r.y(4.5),
@@ -530,7 +553,7 @@ class _EventListCard extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: 'Arial',
                       color: visuals.heading,
-                      fontSize: r.f(14, min: 11.5),
+                      fontSize: r.f(14),
                       height: 16 / 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -554,7 +577,7 @@ class _EventListCard extends StatelessWidget {
                             color: visuals.dark
                                 ? visuals.heading
                                 : Colors.black.withValues(alpha: 0.80),
-                            fontSize: r.f(8, min: 8),
+                            fontSize: r.f(8),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -625,7 +648,12 @@ class _ExpandedEventCard extends StatelessWidget {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.asset(event.asset, fit: BoxFit.cover),
+                            Image.asset(
+                              event.asset,
+                              cacheWidth: 720,
+                              gaplessPlayback: true,
+                              fit: BoxFit.cover,
+                            ),
                             Positioned(
                               left: r.x(4.5),
                               top: r.y(4.5),
@@ -652,7 +680,7 @@ class _ExpandedEventCard extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: 'Arial',
                                 color: visuals.heading,
-                                fontSize: r.f(14, min: 12),
+                                fontSize: r.f(14),
                                 height: 16 / 14,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -682,7 +710,7 @@ class _ExpandedEventCard extends StatelessWidget {
                           color: visuals.dark
                               ? visuals.heading
                               : Colors.black.withValues(alpha: 0.70),
-                          fontSize: r.f(12, min: 11),
+                          fontSize: r.f(12),
                           height: 16 / 12,
                         ),
                       ),
@@ -735,7 +763,7 @@ class _ExpandedEventCard extends StatelessWidget {
                       color: visuals.dark
                           ? visuals.heading
                           : Colors.black.withValues(alpha: 0.80),
-                      fontSize: r.f(15, min: 12),
+                      fontSize: r.f(15),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -744,24 +772,25 @@ class _ExpandedEventCard extends StatelessWidget {
                 SizedBox(
                   width: r.x(134),
                   height: r.y(26),
-                  child: ElevatedButton(
-                    onPressed: onOpenMap,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppVisuals.accent,
-                      foregroundColor: visuals.dark
-                          ? visuals.heading
-                          : Colors.white,
-                      elevation: 0,
+                  child: PressScale(
+                    pressedScale: 0.95,
+                    onTap: onOpenMap,
+                    child: Container(
                       padding: EdgeInsets.symmetric(horizontal: r.x(10)),
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Text(
-                      'Начать маршрут',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: 'Russo One',
-                        fontSize: r.f(10, min: 9),
-                        fontWeight: FontWeight.w400,
+                      decoration: const ShapeDecoration(
+                        color: AppVisuals.accent,
+                        shape: StadiumBorder(),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Начать маршрут',
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: 'Russo One',
+                          color: visuals.dark ? visuals.heading : Colors.white,
+                          fontSize: r.f(10),
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
                     ),
                   ),
@@ -799,7 +828,7 @@ class _DateBadge extends StatelessWidget {
             style: TextStyle(
               color: AppVisuals.accent,
               fontFamily: 'Russo One',
-              fontSize: r.f(17, min: 14),
+              fontSize: r.f(17),
               height: 1.0,
             ),
           ),
@@ -809,7 +838,7 @@ class _DateBadge extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Arial',
               color: visuals.heading,
-              fontSize: r.f(10, min: 8.5),
+              fontSize: r.f(10),
               fontWeight: FontWeight.w700,
               height: 1.05,
             ),
@@ -844,7 +873,7 @@ class _EventKind extends StatelessWidget {
         style: TextStyle(
           fontFamily: 'Arial',
           color: AppVisuals.accent,
-          fontSize: large ? r.f(12, min: 10) : r.f(10, min: 8.5),
+          fontSize: large ? r.f(12) : r.f(10),
           height: 1.15,
           fontWeight: FontWeight.w700,
         ),

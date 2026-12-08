@@ -38,9 +38,10 @@ class AppPageBackground extends StatelessWidget {
 
     return Positioned.fill(
       child: IgnorePointer(
-        child: ColoredBox(
-          color: visuals.page,
-          child: LayoutBuilder(
+        child: RepaintBoundary(
+          child: ColoredBox(
+            color: visuals.page,
+            child: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth;
               final height = constraints.maxHeight;
@@ -203,6 +204,7 @@ class AppPageBackground extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

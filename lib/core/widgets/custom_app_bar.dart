@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_theme_controller.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 
 class CustomAppBar extends StatelessWidget {
   const CustomAppBar({
@@ -20,61 +22,179 @@ class CustomAppBar extends StatelessWidget {
 
   void _showNotificationsSheet(BuildContext context) {
     final visuals = AppVisuals.of(context);
-    showModalBottomSheet<void>(
+    final r = AppResponsive(context);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final topAnchor = topInset + r.y(52, min: 44, max: 62);
+    final sidePad = r.screenWidth <= 500
+        ? r.x(16, min: 12, max: 22)
+        : (r.screenWidth * 0.04).clamp(16.0, 36.0);
+
+    showGeneralDialog<void>(
       context: context,
-      backgroundColor: visuals.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'УВЕДОМЛЕНИЯ',
-                style: TextStyle(
-                  fontFamily: 'UNCAGE',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: visuals.heading,
-                ),
+      barrierDismissible: true,
+      barrierLabel: 'Закрыть уведомления',
+      barrierColor: Colors.black.withValues(alpha: 0.22),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (dialogCtx, animation, secondaryAnimation) => Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () => Navigator.of(dialogCtx).pop(),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+                child: const SizedBox.expand(),
               ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(14),
+            ),
+          ),
+          Positioned(
+            top: topAnchor,
+            right: sidePad,
+            width: math.min(r.x(348, min: 270, max: 380), r.screenWidth - sidePad * 2),
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                padding: EdgeInsets.all(r.s(16, min: 12, max: 20)),
                 decoration: BoxDecoration(
-                  color: visuals.pill,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.auto_awesome,
-                      color: AppVisuals.accent,
-                      size: 20,
+                  color: visuals.card,
+                  borderRadius: BorderRadius.circular(r.s(20, min: 14, max: 24)),
+                  border: Border.all(
+                    color: visuals.dark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : const Color(0xFFDC3978).withValues(alpha: 0.14),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: visuals.dark ? 0.45 : 0.16),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Новая «Легенда дня» уже доступна на главном экране!',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: visuals.heading,
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'УВЕДОМЛЕНИЯ',
+                            style: TextStyle(
+                              fontFamily: 'UNCAGE',
+                              fontSize: r.f(17, min: 14, max: 20),
+                              fontWeight: FontWeight.w700,
+                              color: visuals.heading,
+                            ),
+                          ),
+                        ),
+                        PressScale(
+                          onTap: () => Navigator.of(dialogCtx).pop(),
+                          child: Container(
+                            width: r.s(26),
+                            height: r.s(26),
+                            decoration: BoxDecoration(
+                              color: visuals.pill,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: r.s(15),
+                              color: AppVisuals.accent,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: r.y(10)),
+                    StaggeredEntrance(
+                      delay: const Duration(milliseconds: 25),
+                      offset: const Offset(0, 6),
+                      child: Container(
+                        padding: EdgeInsets.all(r.s(12)),
+                        decoration: BoxDecoration(
+                          color: visuals.pill,
+                          borderRadius: BorderRadius.circular(r.s(14)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              color: AppVisuals.accent,
+                              size: r.s(18),
+                            ),
+                            SizedBox(width: r.x(10)),
+                            Expanded(
+                              child: Text(
+                                'Новая «Легенда дня» уже доступна на главном экране!',
+                                style: TextStyle(
+                                  fontFamily: 'Arial',
+                                  fontSize: r.f(12.5, min: 11, max: 14),
+                                  fontWeight: FontWeight.w700,
+                                  color: visuals.heading,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: r.y(8)),
+                    StaggeredEntrance(
+                      delay: const Duration(milliseconds: 55),
+                      offset: const Offset(0, 6),
+                      child: Container(
+                        padding: EdgeInsets.all(r.s(12)),
+                        decoration: BoxDecoration(
+                          color: visuals.dark
+                              ? Colors.white.withValues(alpha: 0.04)
+                              : const Color(0xFFF8F4F6),
+                          borderRadius: BorderRadius.circular(r.s(14)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.event_available_rounded,
+                              color: AppVisuals.accent,
+                              size: r.s(18),
+                            ),
+                            SizedBox(width: r.x(10)),
+                            Expanded(
+                              child: Text(
+                                'Скоро лекция «История Сибири в деталях» — 24 мая',
+                                style: TextStyle(
+                                  fontFamily: 'Arial',
+                                  fontSize: r.f(12, min: 10.5, max: 13.5),
+                                  color: visuals.body,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
+      transitionBuilder: (_, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: kFluidCurve,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.84, end: 1.0).animate(curved),
+            alignment: Alignment.topRight,
+            child: child,
+          ),
+        );
+      },
     );
   }
 
@@ -86,63 +206,109 @@ class CustomAppBar extends StatelessWidget {
     final foreground = visuals.heading;
     final topInset = MediaQuery.paddingOf(context).top;
     final r = AppResponsive(context);
-    final edgePadding = math.max(r.x(12), r.screenWidth * 0.025).clamp(10.0, 28.0);
+
+    // Exact Figma proportions on 440x956:
+    // - Total bar height: 110 px (with status bar 62 px -> 48 px area below;
+    //   scaled proportionally to the user's screen via r.y(110) and at least
+    //   topInset + r.y(48) so it never clips under taller status bars).
+    // - Icons: 32x32 at x=22 (left) and right=22, 13 px above bar bottom.
+    // - Title: UNCAGE 22 bold, 8 px above bar bottom (visibly lower than icons).
+    final totalHeight = topInset > 0
+        ? math.max(r.y(110, min: 84, max: 124), topInset + r.y(48, min: 40, max: 56))
+        : r.y(60, min: 52, max: 68);
+    final sideIconInset = r.screenWidth <= 500
+        ? r.x(22, min: 16, max: 28)
+        : (r.screenWidth * 0.04).clamp(22.0, 36.0);
+    final barButtonOffset = (sideIconInset - 8.0).clamp(6.0, 36.0);
+    final iconSize = r.s(32, min: 24, max: 36);
+    final iconBottom = r.y(13, min: 9, max: 18);
+    final titleBottom = r.y(8, min: 5, max: 12);
+    final titleFontSize = r.f(22, min: 17, max: 26);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: visuals.card,
+          border: isDark
+              ? Border(
+                  bottom: BorderSide(
+                    color: Colors.white.withValues(alpha: 0.06),
+                    width: 0.5,
+                  ),
+                )
+              : null,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.08),
+              color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.10),
               blurRadius: 15,
               offset: const Offset(0, 2),
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(height: topInset),
-            SizedBox(
-              height: r.y(52),
-              width: double.infinity,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: r.x(64)),
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'UNCAGE',
-                          fontSize: r.f(22, min: 18),
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: r.f(0.66),
-                          color: foreground,
-                        ),
+        child: SizedBox(
+          height: totalHeight,
+          width: double.infinity,
+          child: Padding(
+            padding: EdgeInsets.only(top: topInset),
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned(
+                  left: r.x(64),
+                  right: r.x(64),
+                  bottom: titleBottom,
+                  height: r.y(30),
+                  child: Center(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'UNCAGE',
+                        fontSize: titleFontSize,
+                        height: 1.05,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: r.f(0.66),
+                        color: foreground,
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: edgePadding,
-                    child: IconButton(
+                ),
+                Positioned(
+                  left: barButtonOffset,
+                  bottom: (iconBottom - 8.0).clamp(0.0, 24.0),
+                  child: Builder(
+                    builder: (buttonCtx) => IconButton(
+                      padding: const EdgeInsets.all(8),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
                       tooltip: isDark
                           ? 'Включить светлую тему'
                           : 'Включить тёмную тему',
-                      onPressed: AppThemeController.instance.toggle,
+                      onPressed: () {
+                        final box =
+                            buttonCtx.findRenderObject() as RenderBox?;
+                        final origin = box?.localToGlobal(
+                          box.size.center(Offset.zero),
+                        );
+                        ThemeRevealHost.trigger(
+                          buttonCtx,
+                          origin,
+                          AppThemeController.instance.toggle,
+                        );
+                      },
                       icon: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: Curves.easeOutCubic,
                         child: SvgPicture.asset(
                           isDark ? AppAssets.sun : AppAssets.moon,
                           key: ValueKey(isDark),
-                          width: r.s(28),
-                          height: r.s(28),
+                          width: iconSize,
+                          height: iconSize,
                           colorFilter: ColorFilter.mode(
                             foreground,
                             BlendMode.srcIn,
@@ -151,21 +317,32 @@ class CustomAppBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    right: edgePadding,
-                    child: Semantics(
-                      label: 'Уведомления',
-                      button: true,
-                      child: IconButton(
-                        tooltip: 'Уведомления',
-                        onPressed: () => _showNotificationsSheet(context),
-                        icon: Stack(
+                ),
+                Positioned(
+                  right: barButtonOffset,
+                  bottom: (iconBottom - 8.0).clamp(0.0, 24.0),
+                  child: Semantics(
+                    label: 'Уведомления',
+                    button: true,
+                    child: IconButton(
+                      padding: const EdgeInsets.all(8),
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      tooltip: 'Уведомления',
+                      onPressed: () => _showNotificationsSheet(context),
+                      icon: SizedBox(
+                        width: iconSize,
+                        height: iconSize,
+                        child: Stack(
                           clipBehavior: Clip.none,
+                          alignment: Alignment.center,
                           children: [
                             SvgPicture.asset(
                               AppAssets.bell,
-                              width: r.s(28),
-                              height: r.s(28),
+                              width: iconSize * 0.82,
+                              height: iconSize * 0.88,
                               colorFilter: ColorFilter.mode(
                                 foreground,
                                 BlendMode.srcIn,
@@ -173,16 +350,16 @@ class CustomAppBar extends StatelessWidget {
                             ),
                             if (showUnreadDot)
                               Positioned(
-                                right: r.x(1),
-                                top: 0,
+                                right: r.x(1.5),
+                                top: r.y(1.5),
                                 child: DecoratedBox(
                                   decoration: const BoxDecoration(
                                     color: AppVisuals.accent,
                                     shape: BoxShape.circle,
                                   ),
                                   child: SizedBox(
-                                    width: r.s(10),
-                                    height: r.s(10),
+                                    width: r.s(10.5),
+                                    height: r.s(10.5),
                                   ),
                                 ),
                               ),
@@ -191,10 +368,10 @@ class CustomAppBar extends StatelessWidget {
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

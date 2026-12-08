@@ -20,6 +20,9 @@ abstract final class AppAssets {
   static const legendGridBr = 'assets/images/home/legend_grid_br.png';
   static const legendGridBc = 'assets/images/home/legend_grid_bc.png';
   static const legendCross = 'assets/images/home/legend_cross.png';
+  static const legendCrossTl = 'assets/images/home/legend_cross_tl.png';
+  static const legendCrossBr = 'assets/images/home/legend_cross_br.png';
+  static const legendFortress = 'assets/images/home/legend_fortress.png';
   static const halftoneSpot = 'assets/images/home/halftone_spot.png';
   static const bannerSplatter = 'assets/images/tasks/banner_splatter.png';
   static const moon = 'assets/vectors/ui/moon.svg';
@@ -29,8 +32,10 @@ abstract final class AppAssets {
   static const filter = 'assets/vectors/ui/filter.svg';
   static const appLogo = 'assets/vectors/ui/app_logo.svg';
   static const heart = 'assets/vectors/ui/heart.svg';
+  static const heartOutline = 'assets/vectors/ui/heart_outline.svg';
   static const comment = 'assets/vectors/ui/comment.svg';
   static const share = 'assets/vectors/ui/share.svg';
   static const camera = 'assets/vectors/ui/camera.svg';
+  static const instagramLogo = 'assets/vectors/ui/instagram_logo.svg';
   static const mapPin = 'assets/vectors/ui/map_pin.svg';
 }

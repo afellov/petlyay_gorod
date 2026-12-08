@@ -4,6 +4,8 @@ import 'package:walk_city/core/network/pb_client.dart';
 import 'package:walk_city/core/screens/main_screen.dart';
 import 'package:walk_city/core/theme/app_theme.dart';
 import 'package:walk_city/core/theme/app_theme_controller.dart';
+import 'package:walk_city/core/widgets/app_intro_overlay.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 import 'package:walk_city/features/auth/data/repositories/auth_repository.dart';
 import 'package:walk_city/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
@@ -48,6 +50,16 @@ class MyApp extends StatelessWidget {
       animation: AppThemeController.instance,
       builder: (context, _) => MaterialApp(
         debugShowCheckedModeBanner: false,
+        scrollBehavior: const FluidScrollBehavior(),
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          minScaleFactor: 1.0,
+          maxScaleFactor: 1.08,
+          child: AppIntroOverlay(
+            child: ThemeRevealHost(
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        ),
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeMode: AppThemeController.instance.mode,

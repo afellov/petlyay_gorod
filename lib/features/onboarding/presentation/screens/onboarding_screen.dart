@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_button.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_page_first.dart';
@@ -57,7 +58,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: List.generate(_pages.length, (index) {
                     return AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
+                      duration: const Duration(milliseconds: 260),
+                      curve: kFluidCurve,
                       margin: EdgeInsets.symmetric(horizontal: r.s(3)),
                       height: r.s(12),
                       width: _currentPage == index ? r.s(22) : r.s(12),
@@ -78,8 +80,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   onTap: () async {
                     if (_currentPage < _pages.length - 1) {
                       _pageController.nextPage(
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeOut,
+                        duration: const Duration(milliseconds: 520),
+                        curve: kFluidCurve,
                       );
                     } else {
                       final preferences = await SharedPreferences.getInstance();

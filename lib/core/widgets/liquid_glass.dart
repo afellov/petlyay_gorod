@@ -62,45 +62,18 @@ class LiquidGlass extends StatelessWidget {
                       sigmaX: frostBlur,
                       sigmaY: frostBlur,
                     ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: fillColor,
-                    borderRadius: borderRadius,
-                  ),
-                ),
-              ),
-            ),
-            if (refraction)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: borderRadius,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white.withValues(alpha: isDark ? 0.09 : 0.28),
-                          Colors.transparent,
-                          Colors.white.withValues(alpha: isDark ? 0.04 : 0.14),
-                        ],
-                        stops: const [0.0, 0.45, 1.0],
-                      ),
-                    ),
+                    child: const ColoredBox(color: Colors.transparent),
                   ),
                 ),
               ),
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
-                  painter: _LiquidGlassRimPainter(
+                  painter: _LiquidGlassSurfacePainter(
                     borderRadius: borderRadius,
+                    fillColor: fillColor,
+                    isDark: isDark,
+                    refraction: refraction,
                     topColor: Colors.white.withValues(alpha: topRimAlpha),
                     midColor: isDark
                         ? Colors.white.withValues(alpha: midRimAlpha)
@@ -156,9 +129,12 @@ class _OuterShadowPainter extends CustomPainter {
       oldDelegate.shadows != shadows;
 }
 
-class _LiquidGlassRimPainter extends CustomPainter {
-  const _LiquidGlassRimPainter({
+class _LiquidGlassSurfacePainter extends CustomPainter {
+  const _LiquidGlassSurfacePainter({
     required this.borderRadius,
+    required this.fillColor,
+    required this.isDark,
+    required this.refraction,
     required this.topColor,
     required this.midColor,
     required this.bottomColor,
@@ -166,6 +142,9 @@ class _LiquidGlassRimPainter extends CustomPainter {
   });
 
   final BorderRadius borderRadius;
+  final Color fillColor;
+  final bool isDark;
+  final bool refraction;
   final Color topColor;
   final Color midColor;
   final Color bottomColor;
@@ -174,8 +153,26 @@ class _LiquidGlassRimPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final rrect = borderRadius.toRRect(rect).deflate(strokeWidth * 0.5);
-    final paint = Paint()
+    final fillRRect = borderRadius.toRRect(rect);
+    canvas.drawRRect(fillRRect, Paint()..color = fillColor);
+
+    if (refraction) {
+      final sheenPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: isDark ? 0.09 : 0.28),
+            Colors.transparent,
+            Colors.white.withValues(alpha: isDark ? 0.04 : 0.14),
+          ],
+          stops: const [0.0, 0.45, 1.0],
+        ).createShader(rect);
+      canvas.drawRRect(fillRRect, sheenPaint);
+    }
+
+    final rimRRect = fillRRect.deflate(strokeWidth * 0.5);
+    final rimPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..shader = LinearGradient(
@@ -184,13 +181,17 @@ class _LiquidGlassRimPainter extends CustomPainter {
         colors: [topColor, midColor, bottomColor],
         stops: const [0.0, 0.48, 1.0],
       ).createShader(rect);
-    canvas.drawRRect(rrect, paint);
+    canvas.drawRRect(rimRRect, rimPaint);
   }
 
   @override
-  bool shouldRepaint(_LiquidGlassRimPainter oldDelegate) =>
+  bool shouldRepaint(_LiquidGlassSurfacePainter oldDelegate) =>
       oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.fillColor != fillColor ||
+      oldDelegate.isDark != isDark ||
+      oldDelegate.refraction != refraction ||
       oldDelegate.topColor != topColor ||
+      oldDelegate.midColor != midColor ||
       oldDelegate.bottomColor != bottomColor ||
       oldDelegate.strokeWidth != strokeWidth;
 }

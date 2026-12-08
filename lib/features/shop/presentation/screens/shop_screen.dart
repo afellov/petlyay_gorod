@@ -1,10 +1,12 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
+import 'package:walk_city/core/widgets/liquid_glass.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 import 'package:walk_city/features/auth/presentation/widgets/alert_dialog.dart';
 
 const _pink = Color(0xFFDC3978);
@@ -70,6 +72,8 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final isDark = visuals.dark;
+    final r = AppResponsive(context);
+    final sidePad = r.screenWidth <= 500 ? r.x(16) : 16.0;
 
     return Scaffold(
       backgroundColor: visuals.page,
@@ -83,121 +87,146 @@ class _ShopScreenState extends State<ShopScreen> {
                 child: SafeArea(
                   top: false,
                   bottom: false,
-                  child: LayoutBuilder(
-                    builder: (context, viewport) {
-                      final scale =
-                          ((viewport.maxWidth - 32) / 408).clamp(.72, 1.0);
-                      return Column(
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              16,
-                              24 * scale,
-                              16,
-                              16 * scale,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _ShopTab(
-                                    label: 'Скидки',
-                                    scale: scale,
-                                    selected: !_showMerch,
-                                    onTap: () =>
-                                        setState(() => _showMerch = false),
-                                  ),
-                                ),
-                                SizedBox(width: 12 * scale),
-                                Expanded(
-                                  child: _ShopTab(
-                                    label: 'Мерч',
-                                    scale: scale,
-                                    selected: _showMerch,
-                                    onTap: () =>
-                                        setState(() => _showMerch = true),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Expanded(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.fromLTRB(
-                                16,
-                                0,
-                                16,
-                                124,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad,
+                          r.y(32),
+                          sidePad,
+                          r.y(23),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _ShopTab(
+                                label: 'Скидки',
+                                r: r,
+                                selected: !_showMerch,
+                                onTap: () => setState(() => _showMerch = false),
                               ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _BalanceCard(
-                                    balanceText: _formatBalance(_balance),
-                                    scale: scale,
-                                  ),
-                                  SizedBox(height: 16 * scale),
-                                  if (!_showMerch) ...[
-                                    _SearchAndFilterBar(
-                                      scale: scale,
-                                      isDark: isDark,
-                                      filterActive: _maxPriceFilter > 0,
-                                      onSearchChanged: (v) =>
-                                          setState(() => _searchQuery = v),
-                                      onFilterTap: () => setState(() {
-                                        _maxPriceFilter =
-                                            _maxPriceFilter == 0 ? 350 : 0;
-                                      }),
-                                    ),
-                                    SizedBox(height: 14 * scale),
-                                    for (final item in _filteredDiscounts) ...[
-                                      _DiscountCard(
-                                        item: item,
-                                        scale: scale,
-                                        onRedeem: () =>
-                                            _redeem(item.title, item.cost),
-                                      ),
-                                      SizedBox(height: 12 * scale),
-                                    ],
-                                    if (_filteredDiscounts.isEmpty)
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 32,
-                                        ),
-                                        child: Text(
-                                          'Предложения не найдены',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color: visuals.muted,
-                                            fontSize: 15,
+                            ),
+                            SizedBox(width: r.x(12)),
+                            Expanded(
+                              child: _ShopTab(
+                                label: 'Мерч',
+                                r: r,
+                                selected: _showMerch,
+                                onTap: () => setState(() => _showMerch = true),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(
+                            sidePad,
+                            0,
+                            sidePad,
+                            BottomNavClearance.of(context) + r.y(14),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _BalanceCard(
+                                balanceText: _formatBalance(_balance),
+                                r: r,
+                              ),
+                              SizedBox(height: r.y(24)),
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 260),
+                                reverseDuration: const Duration(
+                                  milliseconds: 200,
+                                ),
+                                switchInCurve: kFluidCurve,
+                                switchOutCurve: Curves.easeOut,
+                                child: !_showMerch
+                                    ? Column(
+                                        key: const ValueKey('discounts'),
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          _SearchAndFilterBar(
+                                            r: r,
+                                            isDark: isDark,
+                                            filterActive: _maxPriceFilter > 0,
+                                            onSearchChanged: (v) =>
+                                                setState(() => _searchQuery = v),
+                                            onFilterTap: () => setState(() {
+                                              _maxPriceFilter =
+                                                  _maxPriceFilter == 0 ? 350 : 0;
+                                            }),
                                           ),
-                                        ),
+                                          SizedBox(height: r.y(12)),
+                                          for (
+                                            var i = 0;
+                                            i < _filteredDiscounts.length;
+                                            i++
+                                          ) ...[
+                                            _DiscountCard(
+                                              item: _filteredDiscounts[i],
+                                              r: r,
+                                              onRedeem: () => _redeem(
+                                                _filteredDiscounts[i].title,
+                                                _filteredDiscounts[i].cost,
+                                              ),
+                                            ),
+                                            if (i <
+                                                _filteredDiscounts.length - 1)
+                                              SizedBox(height: r.y(12)),
+                                          ],
+                                          if (_filteredDiscounts.isEmpty)
+                                            Padding(
+                                              padding: EdgeInsets.symmetric(
+                                                vertical: r.y(32),
+                                              ),
+                                              child: Text(
+                                                'Предложения не найдены',
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                  color: visuals.muted,
+                                                  fontSize: r.f(15),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      )
+                                    : Column(
+                                        key: const ValueKey('merch'),
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (
+                                            var i = 0;
+                                            i < _merchItems.length;
+                                            i++
+                                          ) ...[
+                                            _MerchCard(
+                                              item: _merchItems[i],
+                                              r: r,
+                                              selectedSize:
+                                                  _selectedSizes[i] ?? 'L',
+                                              onSelectSize: (sz) => setState(
+                                                () => _selectedSizes[i] = sz,
+                                              ),
+                                              onRedeem: () => _redeem(
+                                                _merchItems[i].title,
+                                                _merchItems[i].cost,
+                                                size: _selectedSizes[i] ?? 'L',
+                                              ),
+                                            ),
+                                            if (i < _merchItems.length - 1)
+                                              SizedBox(height: r.y(12)),
+                                          ],
+                                        ],
                                       ),
-                                  ] else ...[
-                                    for (var i = 0; i < _merchItems.length; i++) ...[
-                                      _MerchCard(
-                                        item: _merchItems[i],
-                                        scale: scale,
-                                        selectedSize:
-                                            _selectedSizes[i] ?? 'L',
-                                        onSelectSize: (sz) => setState(
-                                          () => _selectedSizes[i] = sz,
-                                        ),
-                                        onRedeem: () => _redeem(
-                                          _merchItems[i].title,
-                                          _merchItems[i].cost,
-                                          size: _selectedSizes[i] ?? 'L',
-                                        ),
-                                      ),
-                                      SizedBox(height: 12 * scale),
-                                    ],
-                                  ],
-                                ],
                               ),
-                            ),
+                            ],
                           ),
-                        ],
-                      );
-                    },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -212,60 +241,46 @@ class _ShopScreenState extends State<ShopScreen> {
 class _ShopTab extends StatelessWidget {
   const _ShopTab({
     required this.label,
-    required this.scale,
+    required this.r,
     required this.selected,
     required this.onTap,
   });
 
   final String label;
-  final double scale;
+  final AppResponsive r;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
-    final radius = BorderRadius.circular(25);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: !visuals.dark && !selected
-            ? const [BoxShadow(color: Color(0x24000000), blurRadius: 5)]
-            : null,
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onTap,
-            child: Container(
-              height: 40 * scale,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: visuals.dark
-                    ? (selected
-                          ? _darkSurface.withValues(alpha: .85)
-                          : _darkChip.withValues(alpha: .78))
-                    : (selected ? visuals.pill : visuals.card),
-                borderRadius: radius,
-                border: visuals.dark
-                    ? Border.all(
-                        color: Colors.white.withValues(alpha: .10),
-                        width: .5,
-                      )
-                    : null,
+    final fillColor = visuals.dark
+        ? (selected
+              ? _darkSurface.withValues(alpha: .88)
+              : _darkChip.withValues(alpha: .78))
+        : (selected ? visuals.pill : visuals.card.withValues(alpha: .85));
+
+    return PressScale(
+      onTap: onTap,
+      pressedScale: 0.96,
+      child: LiquidGlass(
+        borderRadius: BorderRadius.circular(r.s(50)),
+        fillColor: fillColor,
+        frostBlur: 5.5,
+        refraction: false,
+        child: SizedBox(
+          height: r.y(40),
+          child: Center(
+            child: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 220),
+              curve: kFluidCurve,
+              style: TextStyle(
+                fontFamily: 'Arial',
+                fontWeight: FontWeight.w700,
+                fontSize: r.f(17),
+                color: selected ? _pink : visuals.heading,
               ),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'Arial',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17 * scale,
-                  color: selected ? _pink : visuals.heading,
-                ),
-              ),
+              child: Text(label),
             ),
           ),
         ),
@@ -275,21 +290,21 @@ class _ShopTab extends StatelessWidget {
 }
 
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balanceText, required this.scale});
+  const _BalanceCard({required this.balanceText, required this.r});
 
   final String balanceText;
-  final double scale;
+  final AppResponsive r;
 
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final isDark = visuals.dark;
     return Container(
-      height: 102 * scale,
+      height: r.y(102),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: visuals.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(r.s(10)),
         boxShadow: [
           BoxShadow(
             color: isDark
@@ -302,10 +317,10 @@ class _BalanceCard extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            right: -12,
-            top: -14,
-            bottom: -14,
-            width: 155 * scale,
+            right: -r.x(12),
+            top: -r.y(14),
+            bottom: -r.y(14),
+            width: r.x(155),
             child: Opacity(
               opacity: isDark ? 0.45 : 0.75,
               child: Image.asset(
@@ -318,8 +333,8 @@ class _BalanceCard extends StatelessWidget {
           ),
           Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: 18 * scale,
-              vertical: 14 * scale,
+              horizontal: r.x(18),
+              vertical: r.y(14),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -329,18 +344,20 @@ class _BalanceCard extends StatelessWidget {
                   'БАЛАНС:',
                   style: TextStyle(
                     fontFamily: 'Arial',
-                    fontSize: 15 * scale,
+                    fontSize: r.f(16),
                     fontWeight: FontWeight.w700,
+                    letterSpacing: r.f(0.48),
                     color: visuals.heading,
                   ),
                 ),
-                SizedBox(height: 6 * scale),
+                SizedBox(height: r.y(6)),
                 Text(
                   balanceText,
                   style: TextStyle(
                     fontFamily: 'UNCAGE',
-                    fontSize: 21 * scale,
+                    fontSize: r.f(22),
                     fontWeight: FontWeight.w700,
+                    letterSpacing: r.f(0.48),
                     color: visuals.heading,
                   ),
                 ),
@@ -355,14 +372,14 @@ class _BalanceCard extends StatelessWidget {
 
 class _SearchAndFilterBar extends StatelessWidget {
   const _SearchAndFilterBar({
-    required this.scale,
+    required this.r,
     required this.isDark,
     required this.filterActive,
     required this.onSearchChanged,
     required this.onFilterTap,
   });
 
-  final double scale;
+  final AppResponsive r;
   final bool isDark;
   final bool filterActive;
   final ValueChanged<String> onSearchChanged;
@@ -375,31 +392,31 @@ class _SearchAndFilterBar extends StatelessWidget {
       children: [
         Expanded(
           child: Container(
-            height: 42 * scale,
+            height: r.y(40),
             decoration: BoxDecoration(
               color: isDark
                   ? _darkChip.withValues(alpha: .85)
                   : Colors.white.withValues(alpha: .9),
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(r.s(15)),
               boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
             ),
             child: TextField(
               onChanged: onSearchChanged,
-              style: TextStyle(fontSize: 14 * scale, color: visuals.heading),
+              style: TextStyle(fontSize: r.f(14), color: visuals.heading),
               decoration: InputDecoration(
                 isDense: true,
                 filled: false,
                 border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: 10 * scale),
+                contentPadding: EdgeInsets.symmetric(vertical: r.y(10)),
                 prefixIcon: Icon(
                   Icons.search_rounded,
-                  size: 20 * scale,
+                  size: r.s(22),
                   color: visuals.heading,
                 ),
                 hintText: 'Поиск предложений...',
                 hintStyle: TextStyle(
                   fontFamily: 'Arial',
-                  fontSize: 13 * scale,
+                  fontSize: r.f(14),
                   fontWeight: FontWeight.w700,
                   color: isDark
                       ? const Color(0xFFCCCCCC)
@@ -409,26 +426,26 @@ class _SearchAndFilterBar extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(width: 12 * scale),
+        SizedBox(width: r.x(12)),
         GestureDetector(
           onTap: onFilterTap,
           child: Container(
-            width: 50 * scale,
-            height: 42 * scale,
+            width: r.x(50),
+            height: r.y(40),
             decoration: BoxDecoration(
               color: filterActive
                   ? (isDark ? _darkSurface : visuals.pill)
                   : (isDark
                         ? _darkChip.withValues(alpha: .85)
                         : Colors.white.withValues(alpha: .9)),
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(r.s(15)),
               boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
             ),
             alignment: Alignment.center,
             child: SvgPicture.asset(
               AppAssets.filter,
-              width: 22 * scale,
-              height: 22 * scale,
+              width: r.s(24),
+              height: r.s(24),
               colorFilter: ColorFilter.mode(
                 filterActive ? _pink : visuals.heading,
                 BlendMode.srcIn,
@@ -444,53 +461,53 @@ class _SearchAndFilterBar extends StatelessWidget {
 class _DiscountCard extends StatelessWidget {
   const _DiscountCard({
     required this.item,
-    required this.scale,
+    required this.r,
     required this.onRedeem,
   });
 
   final _DiscountItem item;
-  final double scale;
+  final AppResponsive r;
   final VoidCallback onRedeem;
 
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     return Container(
-      height: 188 * scale,
-      padding: EdgeInsets.all(8 * scale),
+      height: r.y(188),
+      padding: EdgeInsets.fromLTRB(r.x(8), r.y(8), r.x(12), r.y(8)),
       decoration: BoxDecoration(
         color: visuals.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(r.s(10)),
         boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 168 * scale,
+            width: r.x(188),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(r.s(8)),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   SvgPicture.asset(item.asset, fit: BoxFit.cover),
                   Positioned(
-                    left: 6 * scale,
-                    top: 6 * scale,
+                    left: r.x(5),
+                    top: r.y(5),
                     child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 7 * scale,
-                        vertical: 3 * scale,
-                      ),
+                      height: r.y(17),
+                      padding: EdgeInsets.symmetric(horizontal: r.x(7)),
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: visuals.card,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(r.s(10)),
                       ),
                       child: Text(
                         item.venue,
                         style: TextStyle(
                           fontFamily: 'UNCAGE',
-                          fontSize: 9 * scale,
+                          fontSize: r.f(10),
+                          height: 1.0,
                           fontWeight: FontWeight.w700,
                           color: visuals.heading,
                         ),
@@ -498,22 +515,22 @@ class _DiscountCard extends StatelessWidget {
                     ),
                   ),
                   Positioned(
-                    right: 6 * scale,
-                    top: 6 * scale,
+                    right: r.x(6),
+                    top: r.y(5),
                     child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 7 * scale,
-                        vertical: 3 * scale,
-                      ),
+                      height: r.y(16),
+                      padding: EdgeInsets.symmetric(horizontal: r.x(7)),
+                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: _pink,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(r.s(8)),
                       ),
                       child: Text(
                         item.discount,
                         style: TextStyle(
                           fontFamily: 'UNCAGE',
-                          fontSize: 9 * scale,
+                          fontSize: r.f(10),
+                          height: 1.0,
                           fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
@@ -524,7 +541,7 @@ class _DiscountCard extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: 12 * scale),
+          SizedBox(width: r.x(14)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,12 +552,13 @@ class _DiscountCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Arial',
-                    fontSize: 15 * scale,
+                    fontSize: r.f(16),
+                    height: 1.05,
                     fontWeight: FontWeight.w700,
                     color: visuals.heading,
                   ),
                 ),
-                SizedBox(height: 5 * scale),
+                SizedBox(height: r.y(5)),
                 Expanded(
                   child: Text(
                     item.description,
@@ -548,8 +566,8 @@ class _DiscountCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'Arial',
-                      fontSize: 11.5 * scale,
-                      height: 1.25,
+                      fontSize: r.f(12),
+                      height: 16 / 12,
                       color: visuals.body,
                     ),
                   ),
@@ -558,14 +576,15 @@ class _DiscountCard extends StatelessWidget {
                   '${item.cost} баллов',
                   style: TextStyle(
                     fontFamily: 'UNCAGE',
-                    fontSize: 20 * scale,
+                    fontSize: r.f(22),
+                    height: 1.1,
                     fontWeight: FontWeight.w700,
                     color: _pink,
                   ),
                 ),
-                SizedBox(height: 6 * scale),
+                SizedBox(height: r.y(8)),
                 SizedBox(
-                  height: 30 * scale,
+                  height: r.y(30),
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: onRedeem,
@@ -582,7 +601,7 @@ class _DiscountCard extends StatelessWidget {
                         'Обменять баллы',
                         style: TextStyle(
                           fontFamily: 'Russo One',
-                          fontSize: 12 * scale,
+                          fontSize: r.f(12),
                         ),
                       ),
                     ),
@@ -600,14 +619,14 @@ class _DiscountCard extends StatelessWidget {
 class _MerchCard extends StatelessWidget {
   const _MerchCard({
     required this.item,
-    required this.scale,
+    required this.r,
     required this.selectedSize,
     required this.onSelectSize,
     required this.onRedeem,
   });
 
   final _MerchItem item;
-  final double scale;
+  final AppResponsive r;
   final String selectedSize;
   final ValueChanged<String> onSelectSize;
   final VoidCallback onRedeem;
@@ -620,20 +639,20 @@ class _MerchCard extends StatelessWidget {
     final isDark = visuals.dark;
 
     return Container(
-      height: 248 * scale,
-      padding: EdgeInsets.all(9 * scale),
+      height: r.y(248),
+      padding: EdgeInsets.fromLTRB(r.x(9), r.y(9), r.x(10), r.y(9)),
       decoration: BoxDecoration(
         color: visuals.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(r.s(10)),
         boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            width: 170 * scale,
+            width: r.x(208),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(r.s(8)),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -647,13 +666,13 @@ class _MerchCard extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(item.icon, size: 74 * scale, color: _pink),
-                    SizedBox(height: 8 * scale),
+                    Icon(item.icon, size: r.s(74), color: _pink),
+                    SizedBox(height: r.y(8)),
                     Text(
                       'ГУЛЯЙ ГОРОД',
                       style: TextStyle(
                         fontFamily: 'UNCAGE',
-                        fontSize: 11 * scale,
+                        fontSize: r.f(11),
                         fontWeight: FontWeight.w700,
                         color: visuals.heading,
                       ),
@@ -663,7 +682,7 @@ class _MerchCard extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(width: 12 * scale),
+          SizedBox(width: r.x(14)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,12 +693,13 @@ class _MerchCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Arial',
-                    fontSize: 15 * scale,
+                    fontSize: r.f(16),
+                    height: 1.15,
                     fontWeight: FontWeight.w700,
                     color: visuals.heading,
                   ),
                 ),
-                SizedBox(height: 5 * scale),
+                SizedBox(height: r.y(6)),
                 Expanded(
                   child: Text(
                     item.description,
@@ -687,8 +707,8 @@ class _MerchCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'Arial',
-                      fontSize: 11.5 * scale,
-                      height: 1.25,
+                      fontSize: r.f(12),
+                      height: 16 / 12,
                       color: visuals.body,
                     ),
                   ),
@@ -697,37 +717,38 @@ class _MerchCard extends StatelessWidget {
                   '${item.cost} баллов',
                   style: TextStyle(
                     fontFamily: 'UNCAGE',
-                    fontSize: 20 * scale,
+                    fontSize: r.f(22),
+                    height: 1.1,
                     fontWeight: FontWeight.w700,
                     color: _pink,
                   ),
                 ),
-                SizedBox(height: 4 * scale),
+                SizedBox(height: r.y(4)),
                 Text(
                   'Размер:',
                   style: TextStyle(
                     fontFamily: 'Arial',
-                    fontSize: 11.5 * scale,
+                    fontSize: r.f(12),
                     fontWeight: FontWeight.w700,
                     color: visuals.heading,
                   ),
                 ),
-                SizedBox(height: 4 * scale),
+                SizedBox(height: r.y(4)),
                 Row(
                   children: [
                     for (var i = 0; i < _sizes.length; i++) ...[
-                      if (i > 0) SizedBox(width: 5 * scale),
+                      if (i > 0) SizedBox(width: r.x(6)),
                       Expanded(
                         child: GestureDetector(
                           onTap: () => onSelectSize(_sizes[i]),
                           child: Container(
-                            height: 24 * scale,
+                            height: r.y(24),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: selectedSize == _sizes[i]
                                   ? (isDark ? _darkSurface : visuals.pill)
                                   : (isDark ? _darkChip : Colors.white),
-                              borderRadius: BorderRadius.circular(5),
+                              borderRadius: BorderRadius.circular(r.s(5)),
                               boxShadow: selectedSize == _sizes[i]
                                   ? null
                                   : [
@@ -741,7 +762,7 @@ class _MerchCard extends StatelessWidget {
                               _sizes[i],
                               style: TextStyle(
                                 fontFamily: 'UNCAGE',
-                                fontSize: 11 * scale,
+                                fontSize: r.f(12),
                                 fontWeight: FontWeight.w700,
                                 color: selectedSize == _sizes[i]
                                     ? _pink
@@ -754,9 +775,9 @@ class _MerchCard extends StatelessWidget {
                     ],
                   ],
                 ),
-                SizedBox(height: 8 * scale),
+                SizedBox(height: r.y(10)),
                 SizedBox(
-                  height: 28 * scale,
+                  height: r.y(24),
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: onRedeem,
@@ -773,7 +794,7 @@ class _MerchCard extends StatelessWidget {
                         'Обменять баллы',
                         style: TextStyle(
                           fontFamily: 'Russo One',
-                          fontSize: 12 * scale,
+                          fontSize: r.f(12),
                         ),
                       ),
                     ),

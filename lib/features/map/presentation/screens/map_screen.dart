@@ -1,143 +1,144 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:maplibre/maplibre.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
+import 'package:walk_city/features/map/data/map_config.dart';
+import 'package:walk_city/features/map/data/map_spots.dart';
 
-class _MapSpot {
-  const _MapSpot({
-    required this.id,
-    required this.category,
-    required this.title,
-    required this.subtitle,
-    required this.distance,
-    required this.xp,
-    required this.points,
-    required this.point,
-    this.partner = false,
-  });
+const _lightStyleUrl = 'https://tiles.openfreemap.org/styles/liberty';
+const _darkStyleUrl = 'https://tiles.openfreemap.org/styles/fiord';
 
-  final String id;
-  final String category;
-  final String title;
-  final String subtitle;
-  final String distance;
-  final String xp;
-  final String points;
-  final LatLng point;
-  final bool partner;
-}
+const _userOrigin = Geographic(lon: 87.1216, lat: 53.7596);
+const _initialCenter = Geographic(lon: 87.1250, lat: 53.7580);
 
-const _spots = <_MapSpot>[
-  _MapSpot(
-    id: 'evraz',
-    category: 'ЗАДАНИЯ',
-    title: 'Металлургический код',
-    subtitle: 'Пройди маршрут по достопримечательностям Евраза',
-    distance: '1 км',
-    xp: '+100 XP',
-    points: '+150 Б.',
-    point: LatLng(53.7575, 87.1361),
-  ),
-  _MapSpot(
-    id: 'fortress',
-    category: 'ЗАДАНИЯ',
-    title: 'Кузнецкая крепость',
-    subtitle: 'Познакомься с историей южного форпоста Кузбасса',
-    distance: '1.8 км',
-    xp: '+120 XP',
-    points: '+180 Б.',
-    point: LatLng(53.7689, 87.1812),
-  ),
-  _MapSpot(
-    id: 'surf',
-    category: 'ПАРТНЁРЫ',
-    title: 'Surf Coffee',
-    subtitle: 'Скидка 20% и +70 баллов за покупку кофе',
-    distance: '450 м',
-    xp: '+40 XP',
-    points: '+70 Б.',
-    point: LatLng(53.7556, 87.1165),
-    partner: true,
-  ),
-  _MapSpot(
-    id: 'bardak',
-    category: 'ПАРТНЁРЫ',
-    title: 'Бардак',
-    subtitle: 'Выполни задание партнёра и получи +90 баллов',
-    distance: '650 м',
-    xp: '+50 XP',
-    points: '+90 Б.',
-    point: LatLng(53.7528, 87.1249),
-    partner: true,
-  ),
-  _MapSpot(
-    id: 'museum',
-    category: 'ПАРТНЁРЫ',
-    title: 'Краеведческий музей',
-    subtitle: 'Сад Металлургов и выставка истории Новокузнецка',
-    distance: '900 м',
-    xp: '+80 XP',
-    points: '+100 Б.',
-    point: LatLng(53.7611, 87.1112),
-    partner: true,
-  ),
-];
+bool get _isFlutterTest =>
+    !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({
+    super.key,
+    this.active = true,
+    this.enableNativeMap = true,
+    this.onMapReady,
+  });
+
+  /// Whether this tab is currently visible to the user.
+  final bool active;
+
+  /// Allows widget tests to run without launching native OpenGL rendering.
+  final bool enableNativeMap;
+
+  /// Invoked once the native map style and first tile frame are ready.
+  final VoidCallback? onMapReady;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen>
-    with SingleTickerProviderStateMixin {
-  final MapController _mapController = MapController();
-  late final AnimationController _zoomAnimation;
-  Animation<double>? _zoomTween;
-  LatLng? _zoomCenter;
+class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
+  MapController? _mapController;
+  StyleController? _styleController;
+  late bool _hasActivated;
+
+  // Lightweight state notifiers prevent full MapScreen rebuilds during 60/120fps gestures.
+  final ValueNotifier<double> _zoomNotifier = ValueNotifier(
+    MapConfig.INITIAL_ZOOM,
+  );
+  final ValueNotifier<bool> _detailMarkersNotifier = ValueNotifier(
+    MapConfig.INITIAL_ZOOM >= MapConfig.DETAIL_PIN_ZOOM,
+  );
+  final ValueNotifier<bool> _is3dNotifier = ValueNotifier(true);
+  final ValueNotifier<bool> _sideSwipeActiveNotifier = ValueNotifier(false);
+  final ValueNotifier<bool> _styleReadyNotifier = ValueNotifier(false);
+
+  Timer? _styleReadyFallbackTimer;
+
+  late final Ticker _inertiaTicker;
+  Duration _lastTickerElapsed = Duration.zero;
+  double _zoomVelocity = 0.0;
+  double _unclampedZoom = MapConfig.INITIAL_ZOOM;
+  Offset? _zoomAnchor;
+
+  double _preferred3dPitch = MapConfig.INITIAL_PITCH;
+  Timer? _filterDebounce;
+
   String _selectedCategory = 'ЗАДАНИЯ';
   bool _searchOpen = false;
   bool _nearbyOnly = false;
   String _query = '';
-  _MapSpot? _selectedSpot;
+  MapSpot? _selectedSpot;
   bool _routeActive = false;
   int _completedPoints = 3;
+
+  final GlobalKey _mapViewportKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _zoomAnimation = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 320),
-    )..addListener(_applyZoomFrame);
+    _hasActivated = widget.active;
+    _inertiaTicker = createTicker(_onInertiaTick);
+    if (_hasActivated) {
+      _armStyleReadyFallback();
+    }
   }
 
-  void _applyZoomFrame() {
-    final zoom = _zoomTween;
-    final center = _zoomCenter;
-    if (zoom == null || center == null) return;
-    _mapController.move(center, zoom.value);
+  @override
+  void didUpdateWidget(covariant MapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !_hasActivated) {
+      _hasActivated = true;
+      _armStyleReadyFallback();
+    }
+    if (!widget.active) {
+      _stopInertia();
+    }
   }
 
-  void _changeZoom(double delta) {
-    final camera = _mapController.camera;
-    final targetZoom = (camera.zoom + delta).clamp(4.0, 18.0);
-    if (targetZoom == camera.zoom) return;
-
-    _zoomAnimation.stop();
-    _zoomCenter = camera.center;
-    _zoomTween = Tween<double>(begin: camera.zoom, end: targetZoom).animate(
-      CurvedAnimation(parent: _zoomAnimation, curve: Curves.easeOutCubic),
-    );
-    _zoomAnimation.forward(from: 0);
+  void _armStyleReadyFallback() {
+    _styleReadyFallbackTimer?.cancel();
+    _styleReadyFallbackTimer = Timer(const Duration(milliseconds: 2400), () {
+      if (!mounted) return;
+      if (!_styleReadyNotifier.value) {
+        _styleReadyNotifier.value = true;
+      }
+      widget.onMapReady?.call();
+    });
   }
 
-  List<_MapSpot> get _visibleSpots => _spots.where((s) {
+  @override
+  void dispose() {
+    _filterDebounce?.cancel();
+    _styleReadyFallbackTimer?.cancel();
+    _inertiaTicker.dispose();
+    _zoomNotifier.dispose();
+    _detailMarkersNotifier.dispose();
+    _is3dNotifier.dispose();
+    _sideSwipeActiveNotifier.dispose();
+    _styleReadyNotifier.dispose();
+    super.dispose();
+  }
+
+  void _stopInertia() {
+    _inertiaTicker.stop();
+    _zoomVelocity = 0.0;
+  }
+
+  List<MapSpot> get _visibleSpots => mapSpots.where((s) {
     if (s.category != _selectedCategory) return false;
+    if (_nearbyOnly && s.distanceMeters > 1000) return false;
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase();
       if (!s.title.toLowerCase().contains(q) &&
@@ -148,165 +149,954 @@ class _MapScreenState extends State<MapScreen>
     return true;
   }).toList();
 
-  @override
-  void dispose() {
-    _zoomAnimation.dispose();
-    super.dispose();
+  double _targetPitchForZoom(double zoom) {
+    if (!_is3dNotifier.value) return 0.0;
+    final t = ((zoom - MapConfig.PITCH_FADE_END_ZOOM) /
+            (MapConfig.PITCH_FADE_START_ZOOM - MapConfig.PITCH_FADE_END_ZOOM))
+        .clamp(0.0, 1.0);
+    return _preferred3dPitch * Curves.easeInOutCubic.transform(t);
+  }
+
+  /// Logarithmic / altitude-proportional zoom speed matching Blink's video feel.
+  double _altitudeScale(double zoom) {
+    final h = ((MapConfig.MAX_ZOOM - zoom) /
+            (MapConfig.MAX_ZOOM - MapConfig.MIN_ZOOM))
+        .clamp(0.0, 1.0);
+    return 0.65 + 0.90 * h;
+  }
+
+  double _softClampZoom(double raw) {
+    const margin = 0.35;
+    if (raw < MapConfig.MIN_ZOOM) {
+      final over = MapConfig.MIN_ZOOM - raw;
+      return MapConfig.MIN_ZOOM - (over * margin) / (over + margin);
+    }
+    if (raw > MapConfig.MAX_ZOOM) {
+      final over = raw - MapConfig.MAX_ZOOM;
+      return MapConfig.MAX_ZOOM + (over * margin) / (over + margin);
+    }
+    return raw;
+  }
+
+  void _applyZoomUpdate(double targetZoom, {Offset? anchor}) {
+    final clamped = targetZoom.clamp(MapConfig.MIN_ZOOM, MapConfig.MAX_ZOOM);
+    final pitch = _targetPitchForZoom(clamped);
+    final controller = _mapController;
+    if (controller != null) {
+      unawaited(
+        controller.moveCamera(
+          CameraUpdate.position(zoom: clamped, pitch: pitch, anchor: anchor),
+        ),
+      );
+    }
+    _zoomNotifier.value = clamped;
+    final showDetail = clamped >= MapConfig.DETAIL_PIN_ZOOM;
+    if (_detailMarkersNotifier.value != showDetail) {
+      _detailMarkersNotifier.value = showDetail;
+    }
+  }
+
+  void _onEdgeSwipeStart() {
+    _stopInertia();
+    _sideSwipeActiveNotifier.value = true;
+    final liveZoom = _mapController?.getCamera().zoom ?? _zoomNotifier.value;
+    _unclampedZoom = liveZoom.clamp(MapConfig.MIN_ZOOM, MapConfig.MAX_ZOOM);
+    _zoomAnchor = _viewportCenter();
+  }
+
+  void _onEdgeSwipeDelta(double dyPixels) {
+    final scale = _altitudeScale(_zoomNotifier.value);
+    final deltaZoom = -dyPixels * MapConfig.SIDE_ZOOM_SENSITIVITY * scale;
+    _unclampedZoom = (_unclampedZoom + deltaZoom).clamp(
+      MapConfig.MIN_ZOOM - 0.5,
+      MapConfig.MAX_ZOOM + 0.5,
+    );
+    _applyZoomUpdate(_softClampZoom(_unclampedZoom), anchor: _zoomAnchor);
+  }
+
+  void _onEdgeSwipeEnd(double velocityPxPerSec) {
+    _sideSwipeActiveNotifier.value = false;
+    final scale = _altitudeScale(_zoomNotifier.value);
+    _zoomVelocity = (-velocityPxPerSec * MapConfig.SIDE_ZOOM_SENSITIVITY * scale)
+        .clamp(-9.5, 9.5);
+    _unclampedZoom = _zoomNotifier.value;
+    if (_zoomVelocity.abs() > 0.22 ||
+        _zoomNotifier.value < MapConfig.MIN_ZOOM ||
+        _zoomNotifier.value > MapConfig.MAX_ZOOM) {
+      _lastTickerElapsed = Duration.zero;
+      if (!_inertiaTicker.isActive) {
+        _inertiaTicker.start();
+      }
+    }
+  }
+
+  void _onWheelSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    _stopInertia();
+    final scale = _altitudeScale(_zoomNotifier.value);
+    final delta = -event.scrollDelta.dy * 0.0028 * scale;
+    final next = (_zoomNotifier.value + delta).clamp(
+      MapConfig.MIN_ZOOM,
+      MapConfig.MAX_ZOOM,
+    );
+    _unclampedZoom = next;
+    _applyZoomUpdate(next, anchor: event.localPosition);
+  }
+
+  void _onInertiaTick(Duration elapsed) {
+    if (!mounted) {
+      _inertiaTicker.stop();
+      return;
+    }
+    final dt = _lastTickerElapsed == Duration.zero
+        ? 0.016
+        : ((elapsed - _lastTickerElapsed).inMicroseconds / 1e6).clamp(
+            0.001,
+            0.05,
+          );
+    _lastTickerElapsed = elapsed;
+
+    _zoomVelocity *= math.exp(-MapConfig.ZOOM_DAMPING * dt);
+    var nextZoom = _zoomNotifier.value + _zoomVelocity * dt;
+
+    if (nextZoom <= MapConfig.MIN_ZOOM) {
+      nextZoom = MapConfig.MIN_ZOOM;
+      _zoomVelocity = 0;
+    } else if (nextZoom >= MapConfig.MAX_ZOOM) {
+      nextZoom = MapConfig.MAX_ZOOM;
+      _zoomVelocity = 0;
+    }
+
+    _unclampedZoom = nextZoom;
+    _applyZoomUpdate(nextZoom, anchor: _zoomAnchor);
+
+    if (_zoomVelocity.abs() < 0.04) {
+      _zoomVelocity = 0;
+      _inertiaTicker.stop();
+    }
+  }
+
+  Offset? _viewportCenter() {
+    final box =
+        _mapViewportKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return box.size.center(Offset.zero);
+  }
+
+  void _recenterToNovokuznetsk() {
+    _stopInertia();
+    unawaited(HapticFeedback.selectionClick());
+    _is3dNotifier.value = true;
+    _zoomNotifier.value = MapConfig.INITIAL_ZOOM;
+    _detailMarkersNotifier.value = true;
+    unawaited(
+      _mapController?.animateCamera(
+        const CameraUpdate.position(
+          center: _initialCenter,
+          zoom: MapConfig.INITIAL_ZOOM,
+          pitch: MapConfig.INITIAL_PITCH,
+          bearing: MapConfig.INITIAL_BEARING,
+        ),
+        animation: const CameraAnimation.ease(
+          duration: Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+        ),
+      ),
+    );
+  }
+
+  void _toggle3dMode() {
+    _stopInertia();
+    unawaited(HapticFeedback.selectionClick());
+    final next3d = !_is3dNotifier.value;
+    _is3dNotifier.value = next3d;
+    final cam = _mapController?.getCamera();
+    final curZoom = cam?.zoom ?? _zoomNotifier.value;
+    final targetZoom = next3d && curZoom < 14.2 ? MapConfig.INITIAL_ZOOM : curZoom;
+    final targetPitch = next3d ? _preferred3dPitch : 0.0;
+    _zoomNotifier.value = targetZoom;
+    _detailMarkersNotifier.value = targetZoom >= MapConfig.DETAIL_PIN_ZOOM;
+
+    unawaited(
+      _mapController?.animateCamera(
+        CameraUpdate.position(zoom: targetZoom, pitch: targetPitch),
+        animation: const CameraAnimation.ease(
+          duration: Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+        ),
+      ),
+    );
+  }
+
+  void _focusSpot(MapSpot spot) {
+    _stopInertia();
+    final targetZoom = math
+        .max(_zoomNotifier.value, 15.8)
+        .clamp(MapConfig.DETAIL_PIN_ZOOM, MapConfig.MAX_ZOOM);
+    final targetPitch = _is3dNotifier.value
+        ? math.max(54.0, _preferred3dPitch)
+        : 0.0;
+    setState(() {
+      _selectedSpot = spot;
+      _routeActive = false;
+      _completedPoints = 3;
+    });
+    _zoomNotifier.value = targetZoom;
+    _detailMarkersNotifier.value = true;
+    unawaited(
+      _mapController?.animateCamera(
+        CameraUpdate.position(
+          center: spot.point,
+          zoom: targetZoom,
+          pitch: targetPitch,
+        ),
+        animation: const CameraAnimation.ease(
+          duration: Duration(milliseconds: 360),
+          curve: Curves.easeOutCubic,
+        ),
+      ),
+    );
+  }
+
+  void _scheduleFilterSync() {
+    _filterDebounce?.cancel();
+    _filterDebounce = Timer(const Duration(milliseconds: 60), () {
+      if (mounted) {
+        unawaited(_syncSpotsClusterSource());
+      }
+    });
+  }
+
+  Future<void> _syncSpotsClusterSource() async {
+    final style = _styleController;
+    if (style == null) return;
+    try {
+      await style.sources.updateGeoJsonData(
+        'nk-spots-src',
+        GeoJsonData.json(buildSpotsClusterGeoJson(_visibleSpots)),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _configure3dStyle(
+    StyleController style, {
+    required bool dark,
+  }) async {
+    _styleController = style;
+    try {
+      style.light
+        ..anchor = const Expression.literal(LightAnchor.map)
+        ..position = const Expression.literal(<num>[1.25, 205, 34])
+        ..color = Expression.literal(
+          dark ? const Color(0xFFE4EAFF) : const Color(0xFFFFF8FB),
+        )
+        ..intensity = Expression.literal(dark ? 0.58 : 0.44);
+
+      final existing3d = style.layers['building-3d'];
+      if (existing3d is FillExtrusionStyleLayer) {
+        existing3d
+          ..minZoom = 13.5
+          ..verticalGradient = const Expression.literal(true)
+          ..opacity = const Expression.literal(0.90)
+          ..color = Expression.literal(
+            dark ? const Color(0xFF5D6B8E) : const Color(0xFFEDE7ED),
+          );
+      } else if (existing3d == null && style.sources['openmaptiles'] != null) {
+        String? firstSymbolId;
+        for (final layer in style.layers) {
+          if (layer.type == 'symbol') {
+            firstSymbolId = layer.id;
+            break;
+          }
+        }
+        await style.layers.add(
+          FillExtrusionStyleLayer(
+            id: 'building-3d',
+            sourceId: 'openmaptiles',
+            sourceLayerId: 'building',
+            minZoom: 13.5,
+            filter: Expression.has('hide_3d').not(),
+            color: Expression.literal(
+              dark ? const Color(0xFF5D6B8E) : const Color(0xFFEDE7ED),
+            ),
+            opacity: const Expression.literal(0.90),
+            verticalGradient: const Expression.literal(true),
+            height: Expression.get('render_height').asNumber(),
+            base: Expression.get('render_min_height').asNumber(),
+          ),
+          belowLayerId: firstSymbolId,
+        );
+      }
+
+      // Spatial GPU cluster layer at medium overview zoom (MIN_ZOOM .. DETAIL_PIN_ZOOM).
+      await style.sources.add(
+        GeoJsonSource.data(
+          id: 'nk-spots-src',
+          data: GeoJsonData.json(buildSpotsClusterGeoJson(_visibleSpots)),
+          cluster: GeoJsonCluster(
+            radius: MapConfig.CLUSTER_RADIUS.round(),
+            maxZoom: MapConfig.DETAIL_PIN_ZOOM,
+            minPoints: 2,
+          ),
+        ),
+      );
+      await style.layers.add(
+        CircleStyleLayer(
+          id: 'nk-cluster-circle',
+          sourceId: 'nk-spots-src',
+          minZoom: MapConfig.MIN_ZOOM,
+          maxZoom: MapConfig.DETAIL_PIN_ZOOM,
+          filter: Expression.has('point_count'),
+          radius: const Expression.literal(19),
+          color: const Expression.literal(AppVisuals.accent),
+          strokeColor: const Expression.literal(Colors.white),
+          strokeWidth: const Expression.literal(2.4),
+          opacity: const Expression.literal(0.95),
+        ),
+      );
+      await style.layers.add(
+        SymbolStyleLayer(
+          id: 'nk-cluster-count',
+          sourceId: 'nk-spots-src',
+          minZoom: MapConfig.MIN_ZOOM,
+          maxZoom: MapConfig.DETAIL_PIN_ZOOM,
+          filter: Expression.has('point_count'),
+          textField: Expression.get('point_count_abbreviated').convertToString(),
+          textFont: const Expression.literal(['Noto Sans Regular']),
+          textSize: const Expression.literal(13),
+          textColor: const Expression.literal(Colors.white),
+          textAllowOverlap: const Expression.literal(true),
+          textIgnorePlacement: const Expression.literal(true),
+        ),
+      );
+      await style.layers.add(
+        CircleStyleLayer(
+          id: 'nk-mid-unclustered',
+          sourceId: 'nk-spots-src',
+          minZoom: MapConfig.MIN_ZOOM,
+          maxZoom: MapConfig.DETAIL_PIN_ZOOM,
+          filter: Expression.has('point_count').not(),
+          radius: const Expression.literal(9),
+          color: const Expression.literal(AppVisuals.accent),
+          strokeColor: const Expression.literal(Colors.white),
+          strokeWidth: const Expression.literal(2.2),
+        ),
+      );
+    } catch (_) {
+      // Keep default style intact if remote style schema differs.
+    } finally {
+      _styleReadyFallbackTimer?.cancel();
+      await Future<void>.delayed(const Duration(milliseconds: 160));
+      if (mounted) {
+        if (!_styleReadyNotifier.value) {
+          _styleReadyNotifier.value = true;
+        }
+        widget.onMapReady?.call();
+      }
+    }
+  }
+
+  void _handleCameraMove(MapEventCameraMove event) {
+    final cam = event.camera;
+    if (!_inertiaTicker.isActive) {
+      final nextZoom = cam.zoom.clamp(MapConfig.MIN_ZOOM, MapConfig.MAX_ZOOM);
+      _zoomNotifier.value = nextZoom;
+      final showDetail = nextZoom >= MapConfig.DETAIL_PIN_ZOOM;
+      if (_detailMarkersNotifier.value != showDetail) {
+        _detailMarkersNotifier.value = showDetail;
+      }
+      if (event.reason == CameraChangeReason.gesture) {
+        final is3d = cam.pitch >= 8.0;
+        if (_is3dNotifier.value != is3d) {
+          _is3dNotifier.value = is3d;
+        }
+        if (cam.pitch >= 22.0) {
+          _preferred3dPitch = cam.pitch.clamp(35.0, MapConfig.MAX_PITCH);
+        }
+      }
+    }
+  }
+
+  Future<void> _handleMapClick(MapEventClick event) async {
+    final controller = _mapController;
+    if (controller != null && _zoomNotifier.value < MapConfig.DETAIL_PIN_ZOOM) {
+      final hits = await controller.queryRenderedFeatures(
+        QueryGeometry.point(event.screenPoint),
+        layerIds: const ['nk-cluster-circle', 'nk-mid-unclustered'],
+      );
+      if (hits.isNotEmpty) {
+        final targetZoom = MapConfig.DETAIL_PIN_ZOOM + 1.2;
+        unawaited(
+          controller.animateCamera(
+            CameraUpdate.position(
+              center: event.point,
+              zoom: targetZoom,
+              pitch: _targetPitchForZoom(targetZoom),
+            ),
+            animation: const CameraAnimation.ease(
+              duration: Duration(milliseconds: 340),
+              curve: Curves.easeOutCubic,
+            ),
+          ),
+        );
+        return;
+      }
+    }
+    if (_selectedSpot != null && !_routeActive && mounted) {
+      setState(() => _selectedSpot = null);
+    }
+  }
+
+  List<Feature<LineString>> _activeRouteFeatures() {
+    final spot = _selectedSpot;
+    if (!_routeActive || spot == null) return const [];
+    final midLon = (_userOrigin.lon + spot.point.lon) / 2 + 0.0018;
+    final midLat = (_userOrigin.lat + spot.point.lat) / 2 - 0.0012;
+    return [
+      Feature(
+        geometry: LineString.from([
+          _userOrigin,
+          Geographic(lon: midLon, lat: midLat),
+          spot.point,
+        ]),
+      ),
+    ];
+  }
+
+  bool _isSpotInsideViewport(MapController? controller, MapSpot spot) {
+    if (controller == null) return true;
+    try {
+      final b = controller.getVisibleBounds();
+      return spot.point.lat >= b.south - 0.015 &&
+          spot.point.lat <= b.north + 0.015 &&
+          spot.point.lon >= b.west - 0.025 &&
+          spot.point.lon <= b.east + 0.025;
+    } catch (_) {
+      return true;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final spots = _visibleSpots;
+    final r = AppResponsive(context);
+    final toolbarSidePad = r.screenWidth <= 500 ? r.x(24) : 24.0;
+    final navClearance = BottomNavClearance.of(context) + r.y(14);
+    final toolbarTop = r.y(24);
+    final rightStripTop = toolbarTop + r.y(_searchOpen ? 104 : 54);
+    final routeFeatures = _activeRouteFeatures();
 
     return Scaffold(
       backgroundColor: visuals.page,
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const CustomAppBar(title: 'КАРТА'),
           Expanded(
             child: SafeArea(
               top: false,
               bottom: false,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: FlutterMap(
-                      mapController: _mapController,
-                      options: const MapOptions(
-                        initialCenter: LatLng(53.7596, 87.1216),
-                        initialZoom: 12.6,
-                        minZoom: 4,
-                        maxZoom: 18,
-                      ),
-                      children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'ru.gulyai_gorod.app',
-                          tileBuilder: visuals.dark ? _darkTileBuilder : null,
+              child: Listener(
+                key: _mapViewportKey,
+                onPointerSignal: _onWheelSignal,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned.fill(
+                      child: !_hasActivated
+                          ? ColoredBox(color: visuals.page)
+                          : (!widget.enableNativeMap || _isFlutterTest)
+                          ? _TestMapSurface(
+                              visuals: visuals,
+                              spots: spots,
+                              selectedSpotId: _selectedSpot?.id,
+                              onSelectSpot: _focusSpot,
+                            )
+                          : Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ValueListenableBuilder<bool>(
+                                  valueListenable: _detailMarkersNotifier,
+                                  builder: (context, showDetails, _) => MapLibreMap(
+                                paused: !widget.active,
+                                options: MapOptions(
+                                  style: MapStyle.url(
+                                    visuals.dark
+                                        ? _darkStyleUrl
+                                        : _lightStyleUrl,
+                                  ),
+                                  initCamera: const CameraUpdate.position(
+                                    center: _initialCenter,
+                                    zoom: MapConfig.INITIAL_ZOOM,
+                                    pitch: MapConfig.INITIAL_PITCH,
+                                    bearing: MapConfig.INITIAL_BEARING,
+                                  ),
+                                  minZoom: MapConfig.MIN_ZOOM,
+                                  maxZoom: MapConfig.MAX_ZOOM,
+                                  minPitch: 0,
+                                  maxPitch: MapConfig.MAX_PITCH,
+                                  maxBounds: MapConfig.NOVOKUZNETSK_BOUNDS,
+                                  gestures: const MapGestures(
+                                    rotateThreshold: 12,
+                                  ),
+                                ),
+                                onMapCreated: (controller) {
+                                  _mapController = controller;
+                                },
+                                onStyleLoaded: (style) {
+                                  unawaited(
+                                    _configure3dStyle(
+                                      style,
+                                      dark: visuals.dark,
+                                    ),
+                                  );
+                                },
+                                onCameraMove: _handleCameraMove,
+                                onClick: (e) => unawaited(_handleMapClick(e)),
+                                layers: [
+                                  if (routeFeatures.isNotEmpty) ...[
+                                    PolylineLayer(
+                                      id: 'active-route-glow',
+                                      polylines: routeFeatures,
+                                      color: const Expression.literal(
+                                        AppVisuals.accent,
+                                      ),
+                                      opacity: const Expression.literal(0.28),
+                                      width: const Expression.literal(12),
+                                      blur: const Expression.literal(4),
+                                    ),
+                                    PolylineLayer(
+                                      id: 'active-route-line',
+                                      polylines: routeFeatures,
+                                      color: const Expression.literal(
+                                        AppVisuals.accent,
+                                      ),
+                                      width: const Expression.literal(4.5),
+                                    ),
+                                  ],
+                                ],
+                                children: [
+                                  if (showDetails)
+                                    WidgetLayer(
+                                      allowInteraction: true,
+                                      markers: [
+                                        if (_routeActive)
+                                          Marker(
+                                            point: _userOrigin,
+                                            size: Size.square(r.s(22)),
+                                            child: const _OriginPulseDot(),
+                                          ),
+                                        for (final spot in spots)
+                                          if (_isSpotInsideViewport(
+                                            _mapController,
+                                            spot,
+                                          ))
+                                            Marker(
+                                              point: spot.point,
+                                              size: Size.square(r.s(50)),
+                                              alignment: Alignment.center,
+                                              child: GestureDetector(
+                                                onTap: () => _focusSpot(spot),
+                                                child: _MapPin(
+                                                  selected:
+                                                      _selectedSpot?.id ==
+                                                      spot.id,
+                                                  partner: spot.partner,
+                                                ),
+                                              ),
+                                            ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ),
+                                Positioned.fill(
+                                  child: ValueListenableBuilder<bool>(
+                                    valueListenable: _styleReadyNotifier,
+                                    builder: (context, ready, _) => IgnorePointer(
+                                      ignoring: ready,
+                                      child: AnimatedOpacity(
+                                        opacity: ready ? 0.0 : 1.0,
+                                        duration: const Duration(
+                                          milliseconds: 180,
+                                        ),
+                                        curve: Curves.easeOutCubic,
+                                        child: ColoredBox(color: visuals.page),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                    // Top subtle horizon vignette
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: r.y(96),
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                visuals.page.withValues(
+                                  alpha: visuals.dark ? 0.54 : 0.62,
+                                ),
+                                visuals.page.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
                         ),
-                        MarkerLayer(
-                          markers: [
-                            for (final spot in spots)
-                              Marker(
-                                point: spot.point,
-                                width: 46,
-                                height: 46,
-                                child: GestureDetector(
-                                  onTap: () => setState(() {
-                                    _selectedSpot = spot;
-                                    _routeActive = false;
-                                    _completedPoints = 3;
-                                  }),
-                                  child: _MapPin(
-                                    selected: _selectedSpot?.id == spot.id,
-                                    partner: spot.partner,
+                      ),
+                    ),
+                    // Top search / filter / category bar
+                    Positioned(
+                      top: toolbarTop,
+                      left: toolbarSidePad,
+                      right: toolbarSidePad,
+                      child: Column(
+                        children: [
+                          _MapToolbar(
+                            r: r,
+                            selectedCategory: _selectedCategory,
+                            searchOpen: _searchOpen,
+                            nearbyOnly: _nearbyOnly,
+                            onToggleSearch: () => setState(() {
+                              _searchOpen = !_searchOpen;
+                              if (!_searchOpen) {
+                                _query = '';
+                                _scheduleFilterSync();
+                              }
+                            }),
+                            onToggleFilter: () {
+                              setState(() => _nearbyOnly = !_nearbyOnly);
+                              _scheduleFilterSync();
+                            },
+                            onCategorySelected: (category) {
+                              setState(() {
+                                _selectedCategory = category;
+                                _selectedSpot = null;
+                                _routeActive = false;
+                              });
+                              _scheduleFilterSync();
+                            },
+                          ),
+                          if (_searchOpen) ...[
+                            SizedBox(height: r.y(8)),
+                            Material(
+                              color: visuals.card,
+                              borderRadius: BorderRadius.circular(r.s(14)),
+                              elevation: 3,
+                              child: TextField(
+                                onChanged: (v) {
+                                  setState(() => _query = v);
+                                  _scheduleFilterSync();
+                                },
+                                style: TextStyle(
+                                  color: visuals.heading,
+                                  fontSize: r.f(14),
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Поиск на карте…',
+                                  prefixIcon: Icon(
+                                    Icons.search,
+                                    size: r.s(22),
+                                  ),
+                                  border: InputBorder.none,
+                                  filled: false,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    vertical: r.y(12),
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    top: 12,
-                    left: 16,
-                    right: 16,
-                    child: Column(
-                      children: [
-                        _MapToolbar(
-                          selectedCategory: _selectedCategory,
-                          searchOpen: _searchOpen,
-                          nearbyOnly: _nearbyOnly,
-                          onToggleSearch: () => setState(() {
-                            _searchOpen = !_searchOpen;
-                            if (!_searchOpen) _query = '';
-                          }),
-                          onToggleFilter: () => setState(
-                            () => _nearbyOnly = !_nearbyOnly,
-                          ),
-                          onCategorySelected: (category) => setState(() {
-                            _selectedCategory = category;
-                            _selectedSpot = null;
-                            _routeActive = false;
-                          }),
-                        ),
-                        if (_searchOpen) ...[
-                          const SizedBox(height: 8),
-                          Material(
-                            color: visuals.card,
-                            borderRadius: BorderRadius.circular(14),
-                            elevation: 3,
-                            child: TextField(
-                              onChanged: (v) => setState(() => _query = v),
-                              style: TextStyle(color: visuals.heading),
-                              decoration: const InputDecoration(
-                                hintText: 'Поиск на карте…',
-                                prefixIcon: Icon(Icons.search),
-                                border: InputBorder.none,
-                                filled: false,
-                                contentPadding: EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                              ),
                             ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    right: 16,
-                    top: 0,
-                    bottom: _selectedSpot != null ? 140 : 0,
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _ZoomButton(
-                            icon: Icons.add_rounded,
-                            label: 'Увеличить масштаб карты',
-                            onPressed: () => _changeZoom(1),
-                          ),
-                          const SizedBox(height: 10),
-                          _ZoomButton(
-                            icon: Icons.remove_rounded,
-                            label: 'Уменьшить масштаб карты',
-                            onPressed: () => _changeZoom(-1),
-                          ),
+                          ],
                         ],
                       ),
                     ),
-                  ),
-                  if (_selectedSpot != null)
+                    // Invisible right-edge vertical zoom swipe strip WITHOUT visible slider.
                     Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 106,
-                      child: _SpotPreviewCard(
-                        spot: _selectedSpot!,
-                        routeActive: _routeActive,
-                        completedPoints: _completedPoints,
-                        onClose: () => setState(() {
-                          _selectedSpot = null;
-                          _routeActive = false;
-                        }),
-                        onStart: () => setState(() => _routeActive = true),
-                        onStop: () => setState(() => _routeActive = false),
-                        onCheckPoint: () => setState(() {
-                          if (_completedPoints < 5) {
-                            _completedPoints++;
-                          }
-                        }),
+                      right: 0,
+                      top: rightStripTop,
+                      bottom: navClearance + r.y(54),
+                      width: MapConfig.SIDE_SWIPE_STRIP_WIDTH,
+                      child: _HiddenSideZoomStrip(
+                        activeNotifier: _sideSwipeActiveNotifier,
+                        onStart: _onEdgeSwipeStart,
+                        onDelta: _onEdgeSwipeDelta,
+                        onEnd: _onEdgeSwipeEnd,
                       ),
                     ),
-                ],
+                    // Minimalist bottom HUD (3D/2D + Recenter to Novokuznetsk).
+                    if (_selectedSpot == null)
+                      Positioned(
+                        left: r.x(16),
+                        right: r.x(16),
+                        bottom: navClearance + r.y(4),
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _is3dNotifier,
+                          builder: (context, is3d, _) => _MinimalBottomHud(
+                            r: r,
+                            is3d: is3d,
+                            onRecenter: _recenterToNovokuznetsk,
+                            onToggle3d: _toggle3dMode,
+                          ),
+                        ),
+                      ),
+                    Positioned(
+                      left: r.x(16),
+                      right: r.x(16),
+                      bottom: navClearance,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeOutCubic,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.08),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
+                          ),
+                        ),
+                        child: _selectedSpot == null
+                            ? const SizedBox.shrink()
+                            : _SpotPreviewCard(
+                                key: ValueKey(_selectedSpot!.id),
+                                spot: _selectedSpot!,
+                                routeActive: _routeActive,
+                                completedPoints: _completedPoints,
+                                onClose: () => setState(() {
+                                  _selectedSpot = null;
+                                  _routeActive = false;
+                                }),
+                                onStart: () =>
+                                    setState(() => _routeActive = true),
+                                onStop: () =>
+                                    setState(() => _routeActive = false),
+                                onCheckPoint: () => setState(() {
+                                  if (_completedPoints < 5) {
+                                    _completedPoints++;
+                                  }
+                                }),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Invisible right-edge vertical zoom strip (~42 dp wide).
+/// Captures pointer immediately via [Listener] with zero slop and absorbs drags
+/// so the underlying map never pans during an edge zoom swipe.
+class _HiddenSideZoomStrip extends StatefulWidget {
+  const _HiddenSideZoomStrip({
+    required this.activeNotifier,
+    required this.onStart,
+    required this.onDelta,
+    required this.onEnd,
+  });
+
+  final ValueNotifier<bool> activeNotifier;
+  final VoidCallback onStart;
+  final ValueChanged<double> onDelta;
+  final ValueChanged<double> onEnd;
+
+  @override
+  State<_HiddenSideZoomStrip> createState() => _HiddenSideZoomStripState();
+}
+
+class _HiddenSideZoomStripState extends State<_HiddenSideZoomStrip> {
+  int? _pointerId;
+  double _lastDy = 0;
+  VelocityTracker? _velocityTracker;
+
+  void _onDown(PointerDownEvent event) {
+    _pointerId = event.pointer;
+    _lastDy = event.localPosition.dy;
+    _velocityTracker = VelocityTracker.withKind(event.kind)
+      ..addPosition(event.timeStamp, event.localPosition);
+    widget.onStart();
+  }
+
+  void _onMove(PointerMoveEvent event) {
+    if (event.pointer != _pointerId) return;
+    final dy = event.localPosition.dy - _lastDy;
+    _lastDy = event.localPosition.dy;
+    _velocityTracker?.addPosition(event.timeStamp, event.localPosition);
+    if (dy.abs() < 0.05) return;
+    widget.onDelta(dy);
+  }
+
+  void _onFinish(int pointer) {
+    if (pointer != _pointerId) return;
+    final vy = _velocityTracker?.getVelocity().pixelsPerSecond.dy ?? 0;
+    _pointerId = null;
+    _velocityTracker = null;
+    widget.onEnd(vy);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      key: const Key('blink_edge_zoom'),
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: _onDown,
+      onPointerMove: _onMove,
+      onPointerUp: (e) => _onFinish(e.pointer),
+      onPointerCancel: (e) => _onFinish(e.pointer),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragStart: (_) {},
+        onVerticalDragUpdate: (_) {},
+        onVerticalDragEnd: (_) {},
+        onHorizontalDragStart: (_) {},
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+class _MinimalBottomHud extends StatelessWidget {
+  const _MinimalBottomHud({
+    required this.r,
+    required this.is3d,
+    required this.onRecenter,
+    required this.onToggle3d,
+  });
+
+  final AppResponsive r;
+  final bool is3d;
+  final VoidCallback onRecenter;
+  final VoidCallback onToggle3d;
+
+  @override
+  Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
+    final bgColor = visuals.dark
+        ? const Color(0xFF141826).withValues(alpha: 0.88)
+        : visuals.card.withValues(alpha: 0.94);
+    final fgColor = visuals.dark ? Colors.white : visuals.heading;
+    final borderColor = fgColor.withValues(alpha: 0.14);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        PressScale(
+          onTap: onToggle3d,
+          child: Container(
+            key: const Key('map_3d_toggle'),
+            height: r.y(38),
+            padding: EdgeInsets.symmetric(horizontal: r.x(14)),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: is3d ? AppVisuals.accent : bgColor,
+              borderRadius: BorderRadius.circular(r.s(20)),
+              border: Border.all(
+                color: is3d
+                    ? Colors.white.withValues(alpha: 0.30)
+                    : borderColor,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: visuals.shadow,
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Text(
+              is3d ? '3D' : '2D',
+              style: TextStyle(
+                fontFamily: 'UNCAGE',
+                fontSize: r.f(11.5),
+                fontWeight: FontWeight.w700,
+                color: is3d ? Colors.white : fgColor,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: r.x(10)),
+        Semantics(
+          button: true,
+          label: 'Вернуться в центр Новокузнецка',
+          child: PressScale(
+            onTap: onRecenter,
+            child: Container(
+              key: const Key('map_recenter_button'),
+              height: r.y(38),
+              padding: EdgeInsets.symmetric(horizontal: r.x(14)),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(r.s(20)),
+                border: Border.all(color: borderColor),
+                boxShadow: [
+                  BoxShadow(
+                    color: visuals.shadow,
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.my_location_rounded,
+                    size: r.s(17),
+                    color: AppVisuals.accent,
+                  ),
+                  SizedBox(width: r.x(6)),
+                  Text(
+                    'Новокузнецк',
+                    style: TextStyle(
+                      fontFamily: 'Arial',
+                      fontSize: r.f(13),
+                      fontWeight: FontWeight.w700,
+                      color: fgColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OriginPulseDot extends StatelessWidget {
+  const _OriginPulseDot();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppVisuals.accent.withValues(alpha: 0.25),
+      ),
+      padding: const EdgeInsets.all(4),
+      child: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppVisuals.accent,
+          border: Border.all(color: Colors.white, width: 2.5),
+        ),
       ),
     );
   }
@@ -324,15 +1114,20 @@ class _MapPin extends StatelessWidget {
     return AnimatedScale(
       scale: selected ? 1.18 : 1.0,
       duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
       child: Container(
+        width: 38,
+        height: 38,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: pinColor,
           border: Border.all(color: Colors.white, width: 2.5),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.30),
-              blurRadius: 6,
+              color: (selected ? pinColor : Colors.black).withValues(
+                alpha: selected ? 0.45 : 0.30,
+              ),
+              blurRadius: selected ? 12 : 6,
               offset: const Offset(0, 3),
             ),
           ],
@@ -340,7 +1135,50 @@ class _MapPin extends StatelessWidget {
         child: Icon(
           partner ? Icons.storefront_rounded : Icons.flag_rounded,
           color: Colors.white,
-          size: 20,
+          size: 19,
+        ),
+      ),
+    );
+  }
+}
+
+class _TestMapSurface extends StatelessWidget {
+  const _TestMapSurface({
+    required this.visuals,
+    required this.spots,
+    required this.selectedSpotId,
+    required this.onSelectSpot,
+  });
+
+  final AppVisuals visuals;
+  final List<MapSpot> spots;
+  final String? selectedSpotId;
+  final ValueChanged<MapSpot> onSelectSpot;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: visuals.dark ? const Color(0xFF38435C) : const Color(0xFFECEAF0),
+      ),
+      child: Center(
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final spot in spots)
+              GestureDetector(
+                onTap: () => onSelectSpot(spot),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: _MapPin(
+                    selected: selectedSpotId == spot.id,
+                    partner: spot.partner,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -349,6 +1187,7 @@ class _MapPin extends StatelessWidget {
 
 class _SpotPreviewCard extends StatelessWidget {
   const _SpotPreviewCard({
+    super.key,
     required this.spot,
     required this.routeActive,
     required this.completedPoints,
@@ -358,7 +1197,7 @@ class _SpotPreviewCard extends StatelessWidget {
     required this.onCheckPoint,
   });
 
-  final _MapSpot spot;
+  final MapSpot spot;
   final bool routeActive;
   final int completedPoints;
   final VoidCallback onClose;
@@ -542,40 +1381,9 @@ class _Pill extends StatelessWidget {
   }
 }
 
-// Recolour the OSM layer with a restrained blue-grey palette. The default
-// darkModeTileBuilder boosts saturation and leaves parks and roads too vivid.
-Widget _darkTileBuilder(
-  BuildContext context,
-  Widget tile,
-  TileImage tileImage,
-) => ColorFiltered(
-  colorFilter: const ColorFilter.matrix([
-    .84,
-    -1.54,
-    -.05,
-    0,
-    230,
-    .44,
-    -1.14,
-    -.05,
-    0,
-    242,
-    .94,
-    -1.64,
-    -.05,
-    0,
-    262,
-    0,
-    0,
-    0,
-    1,
-    0,
-  ]),
-  child: tile,
-);
-
 class _MapToolbar extends StatelessWidget {
   const _MapToolbar({
+    required this.r,
     required this.selectedCategory,
     required this.searchOpen,
     required this.nearbyOnly,
@@ -584,6 +1392,7 @@ class _MapToolbar extends StatelessWidget {
     required this.onCategorySelected,
   });
 
+  final AppResponsive r;
   final String selectedCategory;
   final bool searchOpen;
   final bool nearbyOnly;
@@ -595,30 +1404,34 @@ class _MapToolbar extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       _MapIconTool(
+        r: r,
         asset: AppAssets.search,
         label: 'Поиск',
         selected: searchOpen,
         onTap: onToggleSearch,
       ),
-      const SizedBox(width: 8),
+      SizedBox(width: r.x(12)),
       _MapIconTool(
+        r: r,
         asset: AppAssets.filter,
         label: 'Фильтры',
         selected: nearbyOnly,
         onTap: onToggleFilter,
       ),
-      const SizedBox(width: 8),
+      SizedBox(width: r.x(14)),
       Expanded(
         child: _MapCategoryTool(
-          label: 'ЗАДАНИЯ',
+          r: r,
+          label: 'Задания',
           selected: selectedCategory == 'ЗАДАНИЯ',
           onTap: () => onCategorySelected('ЗАДАНИЯ'),
         ),
       ),
-      const SizedBox(width: 8),
+      SizedBox(width: r.x(12)),
       Expanded(
         child: _MapCategoryTool(
-          label: 'ПАРТНЁРЫ',
+          r: r,
+          label: 'Партнёры',
           selected: selectedCategory == 'ПАРТНЁРЫ',
           onTap: () => onCategorySelected('ПАРТНЁРЫ'),
         ),
@@ -629,12 +1442,14 @@ class _MapToolbar extends StatelessWidget {
 
 class _MapIconTool extends StatelessWidget {
   const _MapIconTool({
+    required this.r,
     required this.asset,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
+  final AppResponsive r;
   final String asset;
   final String label;
   final bool selected;
@@ -649,14 +1464,14 @@ class _MapIconTool extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 44,
-          height: 40,
+          width: r.x(50),
+          height: r.y(40),
           alignment: Alignment.center,
-          decoration: _toolDecoration(context, selected: selected),
+          decoration: _toolDecoration(context, r: r, selected: selected, radius: 15),
           child: SvgPicture.asset(
             asset,
-            width: 22,
-            height: 22,
+            width: r.s(24),
+            height: r.s(24),
             colorFilter: ColorFilter.mode(
               selected ? AppVisuals.accent : theme.colorScheme.onSurface,
               BlendMode.srcIn,
@@ -670,11 +1485,13 @@ class _MapIconTool extends StatelessWidget {
 
 class _MapCategoryTool extends StatelessWidget {
   const _MapCategoryTool({
+    required this.r,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
+  final AppResponsive r;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -690,16 +1507,16 @@ class _MapCategoryTool extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          height: 40,
+          height: r.y(36),
           alignment: Alignment.center,
-          decoration: _toolDecoration(context, selected: selected),
+          decoration: _toolDecoration(context, r: r, selected: selected, radius: 10),
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontFamily: 'Arial',
-              fontSize: 12,
+              fontSize: r.f(14),
               fontWeight: FontWeight.w700,
               color: selected
                   ? visuals.accentText
@@ -712,41 +1529,19 @@ class _MapCategoryTool extends StatelessWidget {
   }
 }
 
-class _ZoomButton extends StatelessWidget {
-  const _ZoomButton({
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surface,
-    shape: const CircleBorder(),
-    elevation: 3,
-    shadowColor: Colors.black.withValues(alpha: .25),
-    child: IconButton(
-      tooltip: label,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 24),
-      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-      padding: EdgeInsets.zero,
-    ),
-  );
-}
-
-BoxDecoration _toolDecoration(BuildContext context, {required bool selected}) {
+BoxDecoration _toolDecoration(
+  BuildContext context, {
+  required AppResponsive r,
+  required bool selected,
+  double radius = 14,
+}) {
   final visuals = AppVisuals.of(context);
   final theme = Theme.of(context);
   return BoxDecoration(
     color: selected
         ? (visuals.dark ? const Color(0xFF462134) : visuals.pill)
         : visuals.card,
-    borderRadius: BorderRadius.circular(14),
+    borderRadius: BorderRadius.circular(r.s(radius)),
     border: Border.all(
       color: theme.colorScheme.onSurface.withValues(alpha: .1),
     ),

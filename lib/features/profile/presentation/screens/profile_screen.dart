@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/network/pb_client.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/profile_avatar_edit_screen.dart';
@@ -68,6 +70,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final tasksCompleted = user.getIntValue('tasks_completed');
     final kilometersWalked = user.getDoubleValue('kilometers_walked');
     final colors = Theme.of(context).colorScheme;
+    final r = AppResponsive(context);
+    final sidePad = r.screenWidth <= 500 ? r.x(24) : 24.0;
 
     return Scaffold(
       backgroundColor: AppVisuals.of(context).page,
@@ -82,7 +86,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   top: false,
                   bottom: false,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 130),
+                    padding: EdgeInsets.fromLTRB(
+                      sidePad,
+                      r.y(24),
+                      sidePad,
+                      BottomNavClearance.of(context) + r.y(14),
+                    ),
                     child: Column(
                       children: [
                         ProfileAvatarHeader(
@@ -90,7 +99,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           username: username,
                           avatarUrl: avatarUrl,
                         ),
-                        const SizedBox(height: 18),
+                        SizedBox(height: r.y(12)),
                         ProfileActionButtons(
                           onEditPhoto: () =>
                               _open(const ProfileAvatarEditScreen()),
@@ -98,50 +107,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onQr: () => _open(const QrCodeScreen()),
                           onSupport: () => _open(const SupportChatScreen()),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: r.y(16)),
                         Card(
                           child: ListTile(
                             leading: Icon(
                               Icons.stars_rounded,
                               color: colors.primary,
                             ),
-                            title: const Text('Баллы'),
+                            title: Text(
+                              'Баллы',
+                              style: TextStyle(fontSize: r.f(15)),
+                            ),
                             trailing: Text(
                               '$points',
-                              style: Theme.of(context).textTheme.titleLarge,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontSize: r.f(20)),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: r.y(12)),
                         ProfileStatsCard(
                           tasksCompleted: tasksCompleted,
                           kmPassed: kilometersWalked,
                         ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Рейтинг',
-                                style: TextStyle(
-                                  color: AppVisuals.of(context).heading,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
+                        SizedBox(height: r.y(24)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: r.x(10)),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Рейтинг',
+                                  style: TextStyle(
+                                    fontFamily: 'Arial',
+                                    color: AppVisuals.of(context).heading,
+                                    fontSize: r.f(17),
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: widget.onShowRating,
-                              child: const Text(
-                                'Смотреть весь рейтинг ›',
-                                style: TextStyle(color: ratingAccent),
+                              GestureDetector(
+                                onTap: widget.onShowRating,
+                                behavior: HitTestBehavior.opaque,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'Смотреть весь рейтинг',
+                                      style: TextStyle(
+                                        fontFamily: 'Arial',
+                                        fontSize: r.f(12),
+                                        fontWeight: FontWeight.w700,
+                                        color: ratingAccent,
+                                      ),
+                                    ),
+                                    SizedBox(width: r.x(4)),
+                                    Icon(
+                                      Icons.arrow_forward_ios_rounded,
+                                      size: r.s(9),
+                                      color: ratingAccent,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: r.y(12)),
                         const RatingPreview(),
-                        const SizedBox(height: 24),
+                        SizedBox(height: r.y(20)),
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
