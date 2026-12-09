@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 
 const ratingAccent = AppVisuals.accent;
@@ -61,8 +62,9 @@ class _Leader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
+    final r = AppResponsive(context);
     final first = entry.place == 1;
-    final size = compact ? (first ? 76.0 : 54.0) : (first ? 134.0 : 90.0);
+    final size = compact ? (first ? r.s(76) : r.s(54)) : (first ? r.s(134) : r.s(90));
     final badgeColor = entry.place == 1
         ? const Color(0xFFFFA7CC)
         : entry.place == 2
@@ -80,8 +82,8 @@ class _Leader extends StatelessWidget {
                   ? _DashedCirclePainter(color: visuals.heading)
                   : null,
               child: SizedBox(
-                width: size + (first ? 12 : 0),
-                height: size + (first ? 12 : 0),
+                width: size + (first ? r.s(12) : 0),
+                height: size + (first ? r.s(12) : 0),
                 child: Center(
                   child: Container(
                     width: size,
@@ -105,15 +107,15 @@ class _Leader extends StatelessWidget {
               ),
             ),
             Positioned(
-              top: -10,
+              top: -r.y(10),
               child: CircleAvatar(
-                radius: compact ? 9 : 13,
+                radius: compact ? r.s(9) : r.s(13),
                 backgroundColor: badgeColor,
                 child: Text(
                   '${entry.place}',
                   style: TextStyle(
                     color: entry.place == 1 ? ratingAccent : Colors.black,
-                    fontSize: compact ? 10 : 16,
+                    fontSize: compact ? r.f(10) : r.f(16),
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -121,7 +123,7 @@ class _Leader extends StatelessWidget {
             ),
           ],
         ),
-        SizedBox(height: compact ? 5 : 10),
+        SizedBox(height: compact ? r.y(5) : r.y(10)),
         Text(
           entry.name,
           maxLines: 1,
@@ -129,16 +131,16 @@ class _Leader extends StatelessWidget {
           style: TextStyle(
             color: visuals.heading,
             fontFamily: 'Russo One',
-            fontSize: compact ? (first ? 16 : 10) : (first ? 25 : 17),
+            fontSize: compact ? (first ? r.f(16) : r.f(10)) : (first ? r.f(25) : r.f(17)),
           ),
         ),
-        SizedBox(height: compact ? 3 : 6),
+        SizedBox(height: compact ? r.y(3) : r.y(6)),
         Text(
           '${entry.xp} XP',
           style: TextStyle(
             color: ratingAccent,
             fontWeight: FontWeight.w700,
-            fontSize: compact ? 9 : 14,
+            fontSize: compact ? r.f(9) : r.f(14),
           ),
         ),
       ],
@@ -181,53 +183,70 @@ class RatingPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
+    final r = AppResponsive(context);
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(r.s(9)),
       decoration: BoxDecoration(
         color: visuals.card,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(r.s(10)),
         boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 4)],
       ),
       child: Row(
         children: [
           Container(
-            width: 112,
-            padding: const EdgeInsets.all(10),
+            width: r.x(121),
+            padding: EdgeInsets.all(r.s(10)),
             decoration: BoxDecoration(
               color: visuals.dark ? const Color(0xFF462134) : visuals.pill,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(r.s(8)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Ваше место',
-                  style: TextStyle(color: ratingAccent, fontSize: 11),
+                  style: TextStyle(
+                    fontFamily: 'Arial',
+                    fontWeight: FontWeight.w700,
+                    color: ratingAccent,
+                    fontSize: r.f(12),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
+                SizedBox(height: r.y(4)),
+                Text(
                   '35 место',
                   style: TextStyle(
+                    fontFamily: 'Arial',
                     color: ratingAccent,
-                    fontSize: 17,
+                    fontSize: r.f(15),
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const Divider(color: ratingAccent, height: 22),
-                const Text(
+                Divider(color: ratingAccent, height: r.y(20)),
+                Text(
                   'Ваш опыт',
-                  style: TextStyle(color: ratingAccent, fontSize: 11),
+                  style: TextStyle(
+                    fontFamily: 'Arial',
+                    fontWeight: FontWeight.w700,
+                    color: ratingAccent,
+                    fontSize: r.f(12),
+                  ),
                 ),
-                const SizedBox(height: 5),
-                const Text(
+                SizedBox(height: r.y(4)),
+                Text(
                   '70 XP',
-                  style: TextStyle(color: ratingAccent, fontSize: 11),
+                  style: TextStyle(
+                    fontFamily: 'Arial',
+                    fontWeight: FontWeight.w700,
+                    color: ratingAccent,
+                    fontSize: r.f(12),
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 9),
-          Expanded(child: RatingPodium(compact: true)),
+          SizedBox(width: r.x(9)),
+          const Expanded(child: RatingPodium(compact: true)),
         ],
       ),
     );

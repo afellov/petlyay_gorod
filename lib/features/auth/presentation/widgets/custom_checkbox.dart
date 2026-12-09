@@ -12,7 +12,8 @@ class CustomCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    const pink = Color(0xFFDC3978);
     return GestureDetector(
       onTap: () => onChanged(!value),
       child: AnimatedContainer(
@@ -20,15 +21,17 @@ class CustomCheckbox extends StatelessWidget {
         width: 24,
         height: 24,
         decoration: BoxDecoration(
-          color: value ? colors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
+          color: value
+              ? pink
+              : (isDark ? const Color(0xFF1F1A20) : Colors.white),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: value ? colors.primary : colors.outline,
-            width: 2,
+            color: value ? pink : const Color(0xFF808080),
+            width: 1.5,
           ),
         ),
         child: value
-            ? Icon(Icons.check, color: colors.onPrimary, size: 18)
+            ? const Icon(Icons.check, color: Colors.white, size: 17)
             : null,
       ),
     );

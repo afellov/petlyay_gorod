@@ -46,6 +46,8 @@ dependencies:
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
   geolocator: ^14.0.2
+  maplibre: ^0.4.1
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +75,7 @@ flutter:
 
   # To add assets to your application, add an assets section, like this:
   assets:
+    - assets/images/
     - assets/images/onboarding/
     - assets/images/auth/
     - assets/images/home/
@@ -80,10 +83,18 @@ flutter:
     - assets/images/navigation/
     - assets/images/backgrounds/light/
     - assets/images/backgrounds/dark/
+    - assets/images/backgrounds/elements/
     - assets/vectors/
     - assets/vectors/ui/
+    - assets/videos/
 
   fonts:
+    - family: Arial
+      fonts:
+        - asset: assets/fonts/Arial-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Arial-Bold.ttf
+          weight: 700
     - family: Bebas Neue Cyrillic
       fonts:
         - asset: assets/fonts/bebasneuecyrillic.ttf

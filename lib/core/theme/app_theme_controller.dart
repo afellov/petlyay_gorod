@@ -21,11 +21,11 @@ class AppThemeController extends ChangeNotifier {
 
   Future<void> toggle() async {
     _mode = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    notifyListeners();
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
       _preferenceKey,
       _mode == ThemeMode.dark ? 'dark' : 'light',
     );
-    notifyListeners();
   }
 }

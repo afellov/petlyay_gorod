@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_button.dart';
 import 'package:walk_city/features/onboarding/presentation/widgets/onboarding_page_first.dart';
@@ -26,66 +28,60 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final r = AppResponsive(context);
+
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: isDark ? Colors.black : Colors.white,
       body: Column(
         children: [
-          // ! 80 % space
           Expanded(
             child: PageView(
               controller: _pageController,
-
-              // при свайпе вызывается эта малышка
               onPageChanged: (int index) {
                 setState(() {
                   _currentPage = index;
                 });
               },
-
               scrollDirection: Axis.horizontal,
               children: _pages,
             ),
           ),
 
-          const SizedBox(height: 10),
+          SizedBox(height: r.y(10)),
 
-          // ! 20 % space
           SafeArea(
             top: false,
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-
-                  // рисуем горизонтально точки циклом
-                  children: List.generate(3, (index) {
-                    return Container(
-                      margin: const EdgeInsets.only(right: 3),
-                      height: 13,
-
-                      // ширина зависит от того какая страница открыта по индексу
-                      width: _currentPage == index ? 24 : 13,
-
+                  children: List.generate(_pages.length, (index) {
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 260),
+                      curve: kFluidCurve,
+                      margin: EdgeInsets.symmetric(horizontal: r.s(3)),
+                      height: r.s(12),
+                      width: _currentPage == index ? r.s(22) : r.s(12),
                       decoration: BoxDecoration(
                         color: _currentPage == index
-                            ? const Color.fromRGBO(220, 57, 120, 1)
-                            : Colors.grey,
-                        borderRadius: BorderRadius.circular(30),
+                            ? const Color(0xFFDC3978)
+                            : const Color(0xFFC4C4C4),
+                        borderRadius: BorderRadius.circular(100),
                       ),
                     );
                   }),
                 ),
 
-                SizedBox(height: 20),
+                SizedBox(height: r.y(20)),
 
                 OnboardingButton(
                   text: _currentPage == _pages.length - 1 ? "НАЧАТЬ" : "ДАЛЕЕ",
                   onTap: () async {
-                    // страница не последняя то идем дальше
                     if (_currentPage < _pages.length - 1) {
                       _pageController.nextPage(
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeOut,
+                        duration: const Duration(milliseconds: 520),
+                        curve: kFluidCurve,
                       );
                     } else {
                       final preferences = await SharedPreferences.getInstance();
@@ -99,7 +95,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   },
                 ),
 
-                SizedBox(height: 20),
+                SizedBox(height: r.y(22)),
               ],
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 
 class AppTheme {
   static const brand = Color(0xFFDC3978);
@@ -25,6 +26,7 @@ class AppTheme {
     final textTheme = ThemeData(brightness: brightness).textTheme
         .apply(
           fontFamily: 'Arial',
+          fontFamilyFallback: const ['Roboto', 'Noto Sans', 'Liberation Sans'],
           bodyColor: isDark ? const Color(0xFFF5EDF1) : const Color(0xFF171417),
           displayColor: isDark
               ? const Color(0xFFF5EDF1)
@@ -33,26 +35,31 @@ class AppTheme {
         .copyWith(
           displayLarge: TextStyle(
             fontFamily: 'UNCAGE',
+            fontFamilyFallback: const ['Arial', 'Noto Sans'],
             fontWeight: FontWeight.w700,
             color: scheme.onSurface,
           ),
           headlineLarge: TextStyle(
             fontFamily: 'UNCAGE',
+            fontFamilyFallback: const ['Arial', 'Noto Sans'],
             fontWeight: FontWeight.w700,
             color: scheme.onSurface,
           ),
           headlineMedium: TextStyle(
             fontFamily: 'UNCAGE',
+            fontFamilyFallback: const ['Arial', 'Noto Sans'],
             fontWeight: FontWeight.w700,
             color: scheme.onSurface,
           ),
           titleLarge: TextStyle(
             fontFamily: 'UNCAGE',
+            fontFamilyFallback: const ['Arial', 'Noto Sans'],
             fontWeight: FontWeight.w700,
             color: scheme.onSurface,
           ),
           labelLarge: const TextStyle(
             fontFamily: 'Russo One',
+            fontFamilyFallback: ['Arial', 'Noto Sans'],
             fontWeight: FontWeight.w400,
           ),
         );
@@ -62,7 +69,7 @@ class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: isDark
-          ? AppVisuals.darkBase
+          ? AppVisuals.darkPage
           : const Color(0xFFFFFFFF),
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
@@ -99,6 +106,16 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: isDark ? AppVisuals.darkBase : const Color(0xFF292429),
         contentTextStyle: const TextStyle(color: Colors.white),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FluidPageTransitionsBuilder(),
+          TargetPlatform.iOS: FluidPageTransitionsBuilder(),
+          TargetPlatform.linux: FluidPageTransitionsBuilder(),
+          TargetPlatform.macOS: FluidPageTransitionsBuilder(),
+          TargetPlatform.windows: FluidPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FluidPageTransitionsBuilder(),
+        },
       ),
     );
   }

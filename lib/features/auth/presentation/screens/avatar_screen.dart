@@ -71,10 +71,16 @@ class _AvatarScreenState extends State<AvatarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
+    final isDark = visuals.dark;
     final colors = Theme.of(context).colorScheme;
     final size = MediaQuery.sizeOf(context);
     final compact = size.height < 760;
-    final circleSize = (size.width * .56).clamp(190.0, 250.0);
+    final circleSize = (size.width * .56).clamp(180.0, 250.0);
+    final circleFill =
+        isDark ? const Color(0xFF242424) : const Color(0xFFF8F8F8);
+    final skipBg =
+        isDark ? const Color(0xFF371727) : const Color(0xFFF7D6E3);
 
     return Scaffold(
       backgroundColor: AppVisuals.of(context).page,
@@ -172,7 +178,7 @@ class _AvatarScreenState extends State<AvatarScreen> {
                             ),
                           ),
                           Material(
-                            color: AppVisuals.of(context).card,
+                            color: circleFill,
                             shape: const CircleBorder(),
                             clipBehavior: Clip.antiAlias,
                             child: InkWell(
@@ -187,29 +193,31 @@ class _AvatarScreenState extends State<AvatarScreen> {
                                         children: [
                                           const Icon(
                                             Icons.add_a_photo_outlined,
-                                            color: Color(0xFFE5367A),
+                                            color: Color(0xFFDC3978),
                                             size: 54,
                                           ),
                                           const SizedBox(height: 8),
-                                          const Text(
+                                          Text(
                                             'ДОБАВИТЬ ФОТО',
                                             style: TextStyle(
                                               fontFamily: 'UNCAGE',
                                               fontSize: 13,
                                               fontWeight: FontWeight.w700,
+                                              color: visuals.heading,
                                             ),
                                           ),
                                           const SizedBox(height: 6),
-                                          const Padding(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: 20,
-                                            ),
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.symmetric(
+                                                  horizontal: 20,
+                                                ),
                                             child: Text(
                                               'Нажми, чтобы выбрать изображение',
                                               textAlign: TextAlign.center,
                                               style: TextStyle(
                                                 fontSize: 11,
-                                                color: Color(0xFF666666),
+                                                color: visuals.muted,
                                               ),
                                             ),
                                           ),
@@ -234,22 +242,24 @@ class _AvatarScreenState extends State<AvatarScreen> {
                         ),
                         decoration: BoxDecoration(
                           border: Border.all(
-                            color: AppVisuals.of(context).muted,
+                            color: isDark
+                                ? Colors.white.withValues(alpha: 0.50)
+                                : Colors.black.withValues(alpha: 0.50),
                           ),
-                          borderRadius: BorderRadius.circular(17),
-                          color: AppVisuals.of(
-                            context,
-                          ).card.withValues(alpha: .88),
+                          borderRadius: BorderRadius.circular(20),
+                          color: isDark
+                              ? Colors.black.withValues(alpha: 0.85)
+                              : Colors.white.withValues(alpha: 0.90),
                         ),
                         child: Row(
                           children: [
                             const Icon(
                               Icons.lightbulb_outline,
                               size: 40,
-                              color: Color(0xFFE5367A),
+                              color: Color(0xFFDC3978),
                             ),
                             const SizedBox(width: 18),
-                            const Expanded(
+                            Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -258,14 +268,19 @@ class _AvatarScreenState extends State<AvatarScreen> {
                                     'СОВЕТ',
                                     style: TextStyle(
                                       fontFamily: 'UNCAGE',
-                                      fontSize: 15,
+                                      fontSize: 16,
                                       fontWeight: FontWeight.w700,
+                                      color: visuals.heading,
                                     ),
                                   ),
-                                  SizedBox(height: 4),
+                                  const SizedBox(height: 4),
                                   Text(
                                     'Используй фото, по которому тебя легко узнать другим участникам!',
-                                    style: TextStyle(fontSize: 9, height: 1.25),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      height: 1.25,
+                                      color: visuals.body,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -285,10 +300,14 @@ class _AvatarScreenState extends State<AvatarScreen> {
                   children: [
                     Expanded(
                       child: _AvatarButton(
-                        label: 'ПРОПУСТИТЬ',
-                        background: const Color(0xFFF8D7E4),
-                        foreground: const Color(0xFFE5367A),
-                        onPressed: _continueWithoutAvatar,
+                        label: _selectedImage == null
+                            ? 'ПРОПУСТИТЬ'
+                            : 'УДАЛИТЬ',
+                        background: skipBg,
+                        foreground: const Color(0xFFDC3978),
+                        onPressed: _selectedImage == null
+                            ? _continueWithoutAvatar
+                            : () => setState(() => _selectedImage = null),
                       ),
                     ),
                     const SizedBox(width: 18),

@@ -19,35 +19,44 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    // ЕДИНЫЙ СТИЛЬ РАМКИ: Черный цвет, скругление 15
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fillColor = isDark ? const Color(0xFF1F1A20) : Colors.white;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.50)
+        : Colors.black.withValues(alpha: 0.50);
+    final hintColor = isDark
+        ? Colors.white.withValues(alpha: 0.50)
+        : Colors.black.withValues(alpha: 0.40);
+    final iconColor = isDark
+        ? Colors.white.withValues(alpha: 0.65)
+        : const Color(0xFF808080);
+
     final outlineBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(15),
-      borderSide: BorderSide(color: colors.outline, width: 1.0), // Черный цвет!
+      borderRadius: BorderRadius.circular(20),
+      borderSide: BorderSide(color: borderColor, width: 1.0),
+    );
+    final focusedBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(20),
+      borderSide: const BorderSide(color: Color(0xFFDC3978), width: 1.5),
     );
 
     return TextFormField(
       controller: controller,
       obscureText: isPassword,
+      style: TextStyle(color: isDark ? Colors.white : Colors.black),
       decoration: InputDecoration(
         filled: true,
-        fillColor: colors.surface,
+        fillColor: fillColor,
         hintText: hint,
-        // Добавляем вот эту строчку:
-        hintStyle: TextStyle(color: colors.onSurfaceVariant),
-
-        prefixIcon: Icon(icon, color: colors.onSurfaceVariant),
-        contentPadding: const EdgeInsets.symmetric(vertical: 20),
-
+        hintStyle: TextStyle(color: hintColor, fontFamily: 'Arial'),
+        prefixIcon: Icon(icon, color: iconColor),
+        contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
         suffixIcon: suffixIcon != null
-            ? Icon(suffixIcon, color: colors.onSurfaceVariant)
+            ? Icon(suffixIcon, color: iconColor)
             : null,
-
-        // Применяем нашу рамку ко всем состояниям!
         border: outlineBorder,
         enabledBorder: outlineBorder,
-        focusedBorder:
-            outlineBorder, // Можно сделать розовым при фокусе, если хочешь
+        focusedBorder: focusedBorder,
       ),
     );
   }

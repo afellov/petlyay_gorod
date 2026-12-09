@@ -8,7 +8,10 @@ class SocialButtonsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = Theme.of(context).colorScheme.outline;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark
+        ? Colors.white.withValues(alpha: 0.40)
+        : Colors.black.withValues(alpha: 0.40);
     const icons = <String>[
       'assets/images/auth/vk_icon.png',
       'assets/images/auth/vk_icon.png',
@@ -16,17 +19,22 @@ class SocialButtonsRow extends StatelessWidget {
       'assets/images/auth/vk_icon.png',
     ];
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center, // Центрируем весь ряд
-      // Генерируем список виджетов
-      children: List.generate(icons.length, (index) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 6.0,
-          ), // Отступы МЕЖДУ кнопками
-          child: SocialButton(iconPath: icons[index], borderColor: borderColor),
-        );
-      }),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 346),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (var i = 0; i < icons.length; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            Expanded(
+              child: SocialButton(
+                iconPath: icons[i],
+                borderColor: borderColor,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

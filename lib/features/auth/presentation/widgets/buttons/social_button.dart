@@ -22,10 +22,9 @@ class SocialButton extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : 0.38,
         child: Material(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(16),
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
           child: Ink(
-            width: 70,
             height: 60,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),

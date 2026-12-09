@@ -55,21 +55,10 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Маршрут')),
-      body: Container(
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(AppVisuals.of(context).background),
-            fit: BoxFit.cover,
-            opacity: AppVisuals.backgroundOpacity,
-            colorFilter: AppVisuals.of(context).dark
-                ? const ColorFilter.mode(
-                    AppVisuals.darkBackgroundTint,
-                    BlendMode.multiply,
-                  )
-                : null,
-          ),
-        ),
-        child: ListView(
+      body: Stack(
+        children: [
+          const AppPageBackground(),
+          ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
           children: [
             if (route.coverUrl != null)
@@ -118,6 +107,7 @@ class _RouteDetailsScreenState extends State<RouteDetailsScreen> {
             ),
           ],
         ),
+        ],
       ),
     );
   }

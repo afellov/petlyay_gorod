@@ -194,21 +194,10 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
         );
     return Scaffold(
       appBar: AppBar(title: const Text('Прохождение маршрута')),
-      body: Container(
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(AppVisuals.of(context).background),
-            fit: BoxFit.cover,
-            opacity: AppVisuals.backgroundOpacity,
-            colorFilter: AppVisuals.of(context).dark
-                ? const ColorFilter.mode(
-                    AppVisuals.darkBackgroundTint,
-                    BlendMode.multiply,
-                  )
-                : null,
-          ),
-        ),
-        child: _loading
+      body: Stack(
+        children: [
+          const AppPageBackground(),
+          _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(
                 padding: const EdgeInsets.all(20),
@@ -277,6 +266,7 @@ class _ActiveRouteScreenState extends State<ActiveRouteScreen> {
                   ),
                 ],
               ),
+        ],
       ),
     );
   }

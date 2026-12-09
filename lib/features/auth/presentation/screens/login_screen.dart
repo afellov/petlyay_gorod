@@ -11,6 +11,7 @@ import 'package:walk_city/features/auth/presentation/bloc/auth_event.dart';
 import 'package:walk_city/features/auth/presentation/bloc/auth_state.dart';
 import 'package:walk_city/features/auth/presentation/screens/register_screen.dart';
 import 'package:walk_city/features/auth/presentation/screens/forgot_password_screen.dart';
+import 'package:walk_city/features/auth/presentation/widgets/alert_dialog.dart';
 import 'package:walk_city/features/auth/presentation/widgets/auth_title.dart';
 import 'package:walk_city/features/auth/presentation/widgets/buttons/social_buttons_row.dart';
 import 'package:walk_city/features/auth/presentation/widgets/or_divider.dart';
@@ -37,34 +38,32 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
     final colors = Theme.of(context).colorScheme;
+    final size = MediaQuery.sizeOf(context);
+    final compact = size.width < 360 || size.height < 680;
+    final hPad = compact ? 22.0 : 37.0;
+
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: visuals.page,
       body: BlocListener<AuthBloc, AuthState>(
         listener: (context, state) {
-          // если все в порядке - перекидываем в само приложение
           if (state is AuthSuccess) {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
                 builder: (context) => const MainScreen(),
-              ), // <--- ТЕПЕРЬ СЮДА!
+              ),
             );
           }
 
-          // Слушаем: Если Блок крикнул "ОШИБКА"
           if (state is AuthFailure) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: colors.error,
-              ),
-            );
+            showPinkAlert(context, message: state.message);
           }
         },
         child: Stack(
           children: [
-            if (AppVisuals.of(context).dark)
+            if (visuals.dark)
               const AppPageBackground()
             else
               Positioned.fill(
@@ -77,40 +76,46 @@ class _LoginScreenState extends State<LoginScreen> {
 
             SafeArea(
               child: SingleChildScrollView(
+                padding: const EdgeInsets.only(bottom: 24),
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 37.0),
+                      padding: EdgeInsets.symmetric(horizontal: hPad),
                       child: Column(
                         children: [
-                          const SizedBox(height: 77),
+                          SizedBox(height: compact ? 32 : 70),
 
-                          // ЛОГО
                           const AuthTitle(
                             pinkText: 'гуляй',
                             blackText: 'Город',
                             fontSize: 43,
                           ),
 
-                          const SizedBox(height: 38),
+                          SizedBox(height: compact ? 20 : 36),
 
-                          // ЗАГОЛОВОК
-                          const Text(
+                          Text(
                             "С ВОЗВРАЩЕНИЕМ!",
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
+                              fontFamily: 'UNCAGE',
+                              fontSize: compact ? 21 : 25,
+                              fontWeight: FontWeight.w700,
+                              color: visuals.heading,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            "Войдите в свой аккаунт",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Arial',
+                              fontSize: 16,
+                              color: visuals.body,
                             ),
                           ),
 
-                          Text(
-                            "Войдите в свой аккаунт",
-                            style: TextStyle(color: colors.onSurface),
-                          ),
+                          SizedBox(height: compact ? 22 : 34),
 
-                          const SizedBox(height: 37),
-
-                          // ПОЛЯ (Используем компонент)
                           CustomTextField(
                             hint: "Email или телефон",
                             icon: Icons.email_outlined,
@@ -136,19 +141,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               style: TextButton.styleFrom(
-                                // Убираем минимальный размер (те самые 48px)
                                 minimumSize: Size.zero,
-
-                                // Убираем внутренние отступы
                                 padding: EdgeInsets.zero,
-
-                                // Ужимаем зону нажатия
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               ),
                               child: Text(
                                 "Забыли пароль?",
                                 style: TextStyle(
-                                  color: colors.primary,
+                                  color: visuals.accentText,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w400,
                                 ),
@@ -156,14 +156,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 25),
+                          const SizedBox(height: 24),
 
-                          // SizedBox(height: 10),
                           BlocBuilder<AuthBloc, AuthState>(
                             builder: (context, state) {
-                              // ! позже переделать (возможно)
                               if (state is AuthLoading) {
-                                // Показываем крутилку
                                 return SizedBox(
                                   height: 60,
                                   child: Center(
@@ -177,26 +174,21 @@ class _LoginScreenState extends State<LoginScreen> {
                               return AppButton(
                                 height: 60,
                                 fontSize: 20,
-
                                 text: "ВОЙТИ",
                                 onTap: () {
                                   final email = _emailController.text.trim();
                                   final password = _passwordController.text;
 
-                                  // Проверяем на пустоту поля
                                   if (email.isEmpty ||
                                       password.trim().isEmpty) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
+                                    showPinkAlert(
+                                      context,
+                                      message:
                                           "Пожалуйста, заполните все поля!",
-                                        ),
-                                      ),
                                     );
                                     return;
                                   }
 
-                                  // ПРОШЛИ ВСЕ ПРОВЕРКИ - КИДАЕМ КОНВЕРТ В BLOC!
                                   context.read<AuthBloc>().add(
                                     LoginEvent(
                                       email: email,
@@ -219,30 +211,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           const OrDivider(text: "или войти через"),
 
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
 
-                          // СОЦСЕТИ (Используем компонент)
                           const SocialButtonsRow(),
 
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 16),
 
                           Text.rich(
                             key: const ValueKey('login-sign-up'),
+                            textAlign: TextAlign.center,
                             TextSpan(
                               style: const TextStyle(fontSize: 16),
                               children: [
                                 TextSpan(
                                   text: "Нет аккаунта? ",
-                                  style: TextStyle(color: colors.onSurface),
+                                  style: TextStyle(color: visuals.muted),
                                 ),
                                 TextSpan(
                                   text: "Зарегистрироваться",
                                   style: TextStyle(
-                                    color: colors.primary,
+                                    color: visuals.accentText,
                                     fontWeight: FontWeight.bold,
                                   ),
-
-                                  // Добавляем распознавание нажатия на текст:
                                   recognizer: TapGestureRecognizer()
                                     ..onTap = () {
                                       Navigator.push(
@@ -258,24 +248,23 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
 
                           Text.rich(
                             textAlign: TextAlign.center,
                             TextSpan(
                               style: TextStyle(
-                                fontSize: 14,
-                                color: colors.onSurfaceVariant,
+                                fontSize: 13,
+                                color: visuals.muted,
                               ),
                               children: [
                                 const TextSpan(
                                   text: "Продолжая, вы соглашаетесь с ",
                                 ),
-
                                 TextSpan(
                                   text:
-                                      "Пользовательским соглашением Политикой конфиденциальности",
-                                  style: TextStyle(color: colors.primary),
+                                      "Пользовательским соглашением и Политикой конфиденциальности",
+                                  style: TextStyle(color: visuals.accentText),
                                 ),
                               ],
                             ),

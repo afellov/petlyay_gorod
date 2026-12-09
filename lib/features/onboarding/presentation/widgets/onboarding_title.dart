@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 
 class OnboardingTitle extends StatelessWidget {
   final String mainText;
@@ -15,35 +16,43 @@ class OnboardingTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        style: TextStyle(
-          fontFamily: 'UNCAGE',
-          fontSize: 48,
-          height: 0.9,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final r = AppResponsive(context);
 
-          fontWeight: FontWeight.w700,
+    final baseStyle = TextStyle(
+      fontFamily: 'UNCAGE',
+      fontSize: r.f(44, min: 30),
+      height: 0.96,
+      fontWeight: FontWeight.w700,
+      letterSpacing: r.f(0.44),
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          isCentered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            mainText.trimRight(),
+            maxLines: 1,
+            style: baseStyle.copyWith(
+              color: isDark ? Colors.white : Colors.black,
+            ),
+          ),
         ),
-        children: [
-          TextSpan(
-            text: mainText,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              letterSpacing: 0.48,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            pinkText.trim(),
+            maxLines: 1,
+            style: baseStyle.copyWith(
+              color: const Color(0xFFDC3978),
             ),
           ),
-
-          TextSpan(
-            text: pinkText,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
-              letterSpacing: 0.48,
-            ),
-          ),
-        ],
-      ),
-
-      textAlign: isCentered ? TextAlign.center : TextAlign.start,
+        ),
+      ],
     );
   }
 }
