@@ -8,17 +8,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+import 'package:walk_city/core/theme/app_visuals.dart';
 
 /// Plays the "ГУЛЯЙ ГОРОД" transition over [MainScreen] when jumping to the
 /// map from routes, missions, events, or shop cards.
 ///
-/// Sequence:
-/// 1. Smoothly fades in a clean white screen (~200 ms) and holds until 1.0 s
-///    (while switching tabs and warming up map tiles and audio silently).
-/// 2. Plays the full original intro animation from frame 0 (elastic logo pop
-///    + hold) in sync with [audioAssetPath].
-/// 3. Clips the white card into a shrinking center circle via Canvas clip,
-///    leaving the entire outer region genuinely transparent over the live map.
+/// Matches the active Light or Dark theme:
+/// 1. Smoothly fades in the solid backdrop (`#FFFFFF` light / `#1C191D` dark)
+///    and holds until 1.0 s while switching tabs and warming map tiles + audio.
+/// 2. Plays the full 15-frame opening logo animation in sync with audio.
+/// 3. Clips the card into a shrinking center circle via Canvas clip, leaving
+///    the outer region genuinely transparent over the live map.
 class RouteIntroOverlay extends StatefulWidget {
   const RouteIntroOverlay({
     super.key,
@@ -27,30 +27,44 @@ class RouteIntroOverlay extends StatefulWidget {
     required this.onFinished,
   });
 
-  static const String spriteAssetPath = 'assets/images/route_intro_reveal.webp';
-  static const String audioAssetPath = 'assets/videos/route_intro_audio.m4a';
+  static const String lightSpriteAssetPath =
+      'assets/images/route_intro_reveal.webp';
+  static const String darkSpriteAssetPath =
+      'assets/images/route_intro_reveal_dark.webp';
+  static const String lightAudioAssetPath =
+      'assets/videos/route_intro_audio.m4a';
+  static const String darkAudioAssetPath =
+      'assets/videos/route_intro_audio_dark.m4a';
 
-  static ui.Image? _cachedSpriteSheet;
-  static Future<ui.Image>? _loadingSpriteSheet;
+  static final Map<String, ui.Image> _cachedSheets = <String, ui.Image>{};
+  static final Map<String, Future<ui.Image>> _loadingSheets =
+      <String, Future<ui.Image>>{};
 
-  /// Preloads and decodes the 15-frame opening sprite sheet once into GPU memory.
-  static Future<ui.Image> preload([BuildContext? _]) {
-    final existing = _cachedSpriteSheet;
+  static Future<ui.Image> _loadSheet(String assetPath) {
+    final existing = _cachedSheets[assetPath];
     if (existing != null) {
       return Future<ui.Image>.value(existing);
     }
-    return _loadingSpriteSheet ??= () async {
-      final data = await rootBundle.load(spriteAssetPath);
+    return _loadingSheets[assetPath] ??= () async {
+      final data = await rootBundle.load(assetPath);
       final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
       final frame = await codec.getNextFrame();
       codec.dispose();
-      _cachedSpriteSheet = frame.image;
+      _cachedSheets[assetPath] = frame.image;
       return frame.image;
     }()
         .catchError((Object e) {
-      _loadingSpriteSheet = null;
+      _loadingSheets.remove(assetPath);
       throw e;
     });
+  }
+
+  /// Preloads both light and dark 15-frame opening sprite sheets once into GPU memory.
+  static Future<void> preload([BuildContext? _]) async {
+    await Future.wait([
+      _loadSheet(lightSpriteAssetPath),
+      _loadSheet(darkSpriteAssetPath),
+    ]);
   }
 
   final ValueListenable<bool> isMapReady;
@@ -63,8 +77,10 @@ class RouteIntroOverlay extends StatefulWidget {
 
 class _RouteIntroOverlayState extends State<RouteIntroOverlay>
     with SingleTickerProviderStateMixin {
-  // Phase 1: white screen reveal + 1s pause.
-  static const double _whiteFadeMs = 200.0;
+  static const Color _darkBackdropColor = Color(0xFF1C191D);
+
+  // Phase 1: backdrop reveal + 1s pause.
+  static const double _backdropFadeMs = 200.0;
   static const double _switchToMapMs = 220.0;
   static const double _introWaitMs = 1000.0;
   static const double _maxMapWaitMs = 2500.0;
@@ -80,6 +96,8 @@ class _RouteIntroOverlayState extends State<RouteIntroOverlay>
   VideoPlayerController? _audioController;
   Timer? _watchdogTimer;
 
+  bool _isDark = false;
+  bool _assetsInitialized = false;
   ui.Image? _spriteSheet;
   bool _audioReady = false;
   double _elapsedMs = 0.0;
@@ -109,22 +127,40 @@ class _RouteIntroOverlayState extends State<RouteIntroOverlay>
     }
 
     _watchdogTimer = Timer(const Duration(milliseconds: 4500), _complete);
-    _prepareAssets();
     _ticker.start();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_assetsInitialized && !_isTestBinding) {
+      _assetsInitialized = true;
+      _isDark = AppVisuals.of(context).dark;
+      _prepareAssets();
+    }
+  }
+
   void _prepareAssets() {
+    final sheetPath = _isDark
+        ? RouteIntroOverlay.darkSpriteAssetPath
+        : RouteIntroOverlay.lightSpriteAssetPath;
+    final audioPath = _isDark
+        ? RouteIntroOverlay.darkAudioAssetPath
+        : RouteIntroOverlay.lightAudioAssetPath;
+
     unawaited(
-      RouteIntroOverlay.preload().then((img) {
-        if (!_disposed && mounted) {
-          _spriteSheet = img;
-        }
-      }).catchError((_) {}),
+      RouteIntroOverlay._loadSheet(sheetPath)
+          .then((img) {
+            if (!_disposed && mounted) {
+              _spriteSheet = img;
+            }
+          })
+          .catchError((_) {}),
     );
 
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       final audio = VideoPlayerController.asset(
-        RouteIntroOverlay.audioAssetPath,
+        audioPath,
         videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
       );
       _audioController = audio;
@@ -133,8 +169,8 @@ class _RouteIntroOverlayState extends State<RouteIntroOverlay>
           await audio.initialize();
           if (_disposed) return;
           await audio.setLooping(false);
-          // Warm up Android MediaCodec/AudioTrack silently during the 1s white
-          // hold so the real playback start at 1.0s has zero cold-start lag.
+          // Warm up Android MediaCodec/AudioTrack silently during the 1s hold
+          // so playback at intro start has zero cold-start lag.
           await audio.setVolume(0.0);
           await audio.play();
           await Future<void>.delayed(const Duration(milliseconds: 24));
@@ -235,7 +271,7 @@ class _RouteIntroOverlayState extends State<RouteIntroOverlay>
       return const SizedBox.shrink();
     }
 
-    final backdropOpacity = (_elapsedMs / _whiteFadeMs).clamp(0.0, 1.0);
+    final backdropOpacity = (_elapsedMs / _backdropFadeMs).clamp(0.0, 1.0);
     final curvedBackdrop = Curves.easeOutCubic.transform(backdropOpacity);
 
     int frameIndex = 0;
@@ -265,6 +301,7 @@ class _RouteIntroOverlayState extends State<RouteIntroOverlay>
         child: RepaintBoundary(
           child: CustomPaint(
             painter: _RouteIntroPainter(
+              backdropColor: _isDark ? _darkBackdropColor : Colors.white,
               spriteSheet: _spriteSheet,
               frameIndex: frameIndex,
               backdropOpacity: curvedBackdrop,
@@ -280,6 +317,7 @@ class _RouteIntroOverlayState extends State<RouteIntroOverlay>
 
 class _RouteIntroPainter extends CustomPainter {
   _RouteIntroPainter({
+    required this.backdropColor,
     required this.spriteSheet,
     required this.frameIndex,
     required this.backdropOpacity,
@@ -290,6 +328,7 @@ class _RouteIntroPainter extends CustomPainter {
   static const double _cellWidth = 600.0;
   static const double _cellHeight = 312.0;
 
+  final Color backdropColor;
   final ui.Image? spriteSheet;
   final int frameIndex;
   final double backdropOpacity;
@@ -314,7 +353,7 @@ class _RouteIntroPainter extends CustomPainter {
 
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = Colors.white.withValues(alpha: backdropOpacity),
+      Paint()..color = backdropColor.withValues(alpha: backdropOpacity),
     );
 
     final sheet = spriteSheet;
@@ -347,6 +386,7 @@ class _RouteIntroPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RouteIntroPainter oldDelegate) =>
+      oldDelegate.backdropColor != backdropColor ||
       oldDelegate.spriteSheet != spriteSheet ||
       oldDelegate.frameIndex != frameIndex ||
       oldDelegate.backdropOpacity != backdropOpacity ||

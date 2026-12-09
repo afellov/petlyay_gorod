@@ -48,6 +48,7 @@ void main() {
       for (final dark in [false, true]) {
         await pumpMap(tester, size: size, dark: dark);
         expect(find.byKey(const Key('blink_edge_zoom')), findsOneWidget);
+        expect(find.byKey(const Key('blink_edge_zoom_left')), findsOneWidget);
         expect(find.byKey(const Key('map_3d_toggle')), findsOneWidget);
         expect(find.byKey(const Key('map_recenter_button')), findsOneWidget);
         expect(find.text('Новокузнецк'), findsOneWidget);
@@ -62,17 +63,22 @@ void main() {
   ) async {
     await pumpMap(tester);
 
-    final edgeFinder = find.byKey(const Key('blink_edge_zoom'));
-    final center = tester.getCenter(edgeFinder);
-    final gesture = await tester.startGesture(center);
+    for (final key in [
+      const Key('blink_edge_zoom'),
+      const Key('blink_edge_zoom_left'),
+    ]) {
+      final edgeFinder = find.byKey(key);
+      final center = tester.getCenter(edgeFinder);
+      final gesture = await tester.startGesture(center);
 
-    await gesture.moveBy(const Offset(0, -160));
-    await tester.pump();
-    await gesture.moveBy(const Offset(0, 260));
-    await tester.pump();
+      await gesture.moveBy(const Offset(0, -160));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, 260));
+      await tester.pump();
 
-    await gesture.up();
-    await tester.pumpAndSettle();
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
     expect(tester.takeException(), isNull);
     expect(MapConfig.MIN_ZOOM, greaterThanOrEqualTo(10.0));
     expect(MapConfig.MAX_ZOOM, lessThanOrEqualTo(18.5));

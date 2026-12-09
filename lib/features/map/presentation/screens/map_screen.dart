@@ -48,6 +48,8 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
+enum _EdgeZoomSide { left, right }
+
 class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   MapController? _mapController;
   StyleController? _styleController;
@@ -61,8 +63,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     MapConfig.INITIAL_ZOOM >= MapConfig.DETAIL_PIN_ZOOM,
   );
   final ValueNotifier<bool> _is3dNotifier = ValueNotifier(true);
-  final ValueNotifier<bool> _sideSwipeActiveNotifier = ValueNotifier(false);
+  final ValueNotifier<_EdgeZoomSide?> _activeZoomSideNotifier = ValueNotifier(
+    null,
+  );
+  final ValueNotifier<double> _edgePointerYNotifier = ValueNotifier(0.5);
   final ValueNotifier<bool> _styleReadyNotifier = ValueNotifier(false);
+
+  int? _lastHapticDetent;
+  int _lastHapticMs = 0;
 
   Timer? _styleReadyFallbackTimer;
 
@@ -126,7 +134,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     _zoomNotifier.dispose();
     _detailMarkersNotifier.dispose();
     _is3dNotifier.dispose();
-    _sideSwipeActiveNotifier.dispose();
+    _activeZoomSideNotifier.dispose();
+    _edgePointerYNotifier.dispose();
     _styleReadyNotifier.dispose();
     super.dispose();
   }
@@ -178,7 +187,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     return raw;
   }
 
-  void _applyZoomUpdate(double targetZoom, {Offset? anchor}) {
+  void _applyZoomUpdate(
+    double targetZoom, {
+    Offset? anchor,
+    bool triggerHaptic = false,
+  }) {
     final clamped = targetZoom.clamp(MapConfig.MIN_ZOOM, MapConfig.MAX_ZOOM);
     final pitch = _targetPitchForZoom(clamped);
     final controller = _mapController;
@@ -194,28 +207,47 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     if (_detailMarkersNotifier.value != showDetail) {
       _detailMarkersNotifier.value = showDetail;
     }
+    if (triggerHaptic) {
+      final detent = (clamped / 0.14).floor();
+      final prev = _lastHapticDetent;
+      _lastHapticDetent = detent;
+      if (prev != null && prev != detent && clamped > MapConfig.MIN_ZOOM && clamped < MapConfig.MAX_ZOOM) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (now - _lastHapticMs >= 20) {
+          _lastHapticMs = now;
+          unawaited(HapticFeedback.selectionClick());
+        }
+      }
+    }
   }
 
-  void _onEdgeSwipeStart() {
+  void _onEdgeSwipeStart(_EdgeZoomSide side, double normalizedY) {
     _stopInertia();
-    _sideSwipeActiveNotifier.value = true;
+    _activeZoomSideNotifier.value = side;
+    _edgePointerYNotifier.value = normalizedY.clamp(0.0, 1.0);
     final liveZoom = _mapController?.getCamera().zoom ?? _zoomNotifier.value;
     _unclampedZoom = liveZoom.clamp(MapConfig.MIN_ZOOM, MapConfig.MAX_ZOOM);
+    _lastHapticDetent = (_unclampedZoom / 0.14).floor();
     _zoomAnchor = _viewportCenter();
   }
 
-  void _onEdgeSwipeDelta(double dyPixels) {
+  void _onEdgeSwipeDelta(double dyPixels, double normalizedY) {
+    _edgePointerYNotifier.value = normalizedY.clamp(0.0, 1.0);
     final scale = _altitudeScale(_zoomNotifier.value);
     final deltaZoom = -dyPixels * MapConfig.SIDE_ZOOM_SENSITIVITY * scale;
     _unclampedZoom = (_unclampedZoom + deltaZoom).clamp(
       MapConfig.MIN_ZOOM - 0.5,
       MapConfig.MAX_ZOOM + 0.5,
     );
-    _applyZoomUpdate(_softClampZoom(_unclampedZoom), anchor: _zoomAnchor);
+    _applyZoomUpdate(
+      _softClampZoom(_unclampedZoom),
+      anchor: _zoomAnchor,
+      triggerHaptic: true,
+    );
   }
 
   void _onEdgeSwipeEnd(double velocityPxPerSec) {
-    _sideSwipeActiveNotifier.value = false;
+    _activeZoomSideNotifier.value = null;
     final scale = _altitudeScale(_zoomNotifier.value);
     _zoomVelocity = (-velocityPxPerSec * MapConfig.SIDE_ZOOM_SENSITIVITY * scale)
         .clamp(-9.5, 9.5);
@@ -268,7 +300,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     }
 
     _unclampedZoom = nextZoom;
-    _applyZoomUpdate(nextZoom, anchor: _zoomAnchor);
+    _applyZoomUpdate(
+      nextZoom,
+      anchor: _zoomAnchor,
+      triggerHaptic: _zoomVelocity.abs() > 0.15,
+    );
 
     if (_zoomVelocity.abs() < 0.04) {
       _zoomVelocity = 0;
@@ -818,17 +854,53 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                         ],
                       ),
                     ),
-                    // Invisible right-edge vertical zoom swipe strip WITHOUT visible slider.
+                    // Bilateral invisible vertical zoom strips (left & right) with rotary tick-bar reel feedback.
+                    Positioned(
+                      left: 0,
+                      top: rightStripTop,
+                      bottom: navClearance + r.y(54),
+                      width: MapConfig.SIDE_SWIPE_STRIP_WIDTH,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _HiddenSideZoomStrip(
+                            key: const Key('blink_edge_zoom_left'),
+                            onStart: (ny) =>
+                                _onEdgeSwipeStart(_EdgeZoomSide.left, ny),
+                            onDelta: _onEdgeSwipeDelta,
+                            onEnd: _onEdgeSwipeEnd,
+                          ),
+                          _EdgeZoomReelBars(
+                            side: _EdgeZoomSide.left,
+                            activeSideNotifier: _activeZoomSideNotifier,
+                            zoomNotifier: _zoomNotifier,
+                            pointerYNotifier: _edgePointerYNotifier,
+                          ),
+                        ],
+                      ),
+                    ),
                     Positioned(
                       right: 0,
                       top: rightStripTop,
                       bottom: navClearance + r.y(54),
                       width: MapConfig.SIDE_SWIPE_STRIP_WIDTH,
-                      child: _HiddenSideZoomStrip(
-                        activeNotifier: _sideSwipeActiveNotifier,
-                        onStart: _onEdgeSwipeStart,
-                        onDelta: _onEdgeSwipeDelta,
-                        onEnd: _onEdgeSwipeEnd,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          _HiddenSideZoomStrip(
+                            key: const Key('blink_edge_zoom'),
+                            onStart: (ny) =>
+                                _onEdgeSwipeStart(_EdgeZoomSide.right, ny),
+                            onDelta: _onEdgeSwipeDelta,
+                            onEnd: _onEdgeSwipeEnd,
+                          ),
+                          _EdgeZoomReelBars(
+                            side: _EdgeZoomSide.right,
+                            activeSideNotifier: _activeZoomSideNotifier,
+                            zoomNotifier: _zoomNotifier,
+                            pointerYNotifier: _edgePointerYNotifier,
+                          ),
+                        ],
                       ),
                     ),
                     // Minimalist bottom HUD (3D/2D + Recenter to Novokuznetsk).
@@ -899,20 +971,19 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   }
 }
 
-/// Invisible right-edge vertical zoom strip (~42 dp wide).
+/// Invisible edge vertical zoom strip (~42 dp wide).
 /// Captures pointer immediately via [Listener] with zero slop and absorbs drags
 /// so the underlying map never pans during an edge zoom swipe.
 class _HiddenSideZoomStrip extends StatefulWidget {
   const _HiddenSideZoomStrip({
-    required this.activeNotifier,
+    super.key,
     required this.onStart,
     required this.onDelta,
     required this.onEnd,
   });
 
-  final ValueNotifier<bool> activeNotifier;
-  final VoidCallback onStart;
-  final ValueChanged<double> onDelta;
+  final ValueChanged<double> onStart;
+  final void Function(double dyPixels, double normalizedY) onDelta;
   final ValueChanged<double> onEnd;
 
   @override
@@ -924,12 +995,17 @@ class _HiddenSideZoomStripState extends State<_HiddenSideZoomStrip> {
   double _lastDy = 0;
   VelocityTracker? _velocityTracker;
 
+  double _normalizedY(Offset local) {
+    final h = context.size?.height ?? 1.0;
+    return (local.dy / math.max(1.0, h)).clamp(0.0, 1.0);
+  }
+
   void _onDown(PointerDownEvent event) {
     _pointerId = event.pointer;
     _lastDy = event.localPosition.dy;
     _velocityTracker = VelocityTracker.withKind(event.kind)
       ..addPosition(event.timeStamp, event.localPosition);
-    widget.onStart();
+    widget.onStart(_normalizedY(event.localPosition));
   }
 
   void _onMove(PointerMoveEvent event) {
@@ -938,7 +1014,7 @@ class _HiddenSideZoomStripState extends State<_HiddenSideZoomStrip> {
     _lastDy = event.localPosition.dy;
     _velocityTracker?.addPosition(event.timeStamp, event.localPosition);
     if (dy.abs() < 0.05) return;
-    widget.onDelta(dy);
+    widget.onDelta(dy, _normalizedY(event.localPosition));
   }
 
   void _onFinish(int pointer) {
@@ -952,7 +1028,6 @@ class _HiddenSideZoomStripState extends State<_HiddenSideZoomStrip> {
   @override
   Widget build(BuildContext context) {
     return Listener(
-      key: const Key('blink_edge_zoom'),
       behavior: HitTestBehavior.opaque,
       onPointerDown: _onDown,
       onPointerMove: _onMove,
@@ -968,6 +1043,127 @@ class _HiddenSideZoomStripState extends State<_HiddenSideZoomStrip> {
       ),
     );
   }
+}
+
+/// Tactile notched bar animation displayed briefly along the active side strip
+/// while scrolling zoom — resembles Codex thread tick marks / rotary dial notches.
+class _EdgeZoomReelBars extends StatelessWidget {
+  const _EdgeZoomReelBars({
+    required this.side,
+    required this.activeSideNotifier,
+    required this.zoomNotifier,
+    required this.pointerYNotifier,
+  });
+
+  final _EdgeZoomSide side;
+  final ValueNotifier<_EdgeZoomSide?> activeSideNotifier;
+  final ValueNotifier<double> zoomNotifier;
+  final ValueNotifier<double> pointerYNotifier;
+
+  @override
+  Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
+    return IgnorePointer(
+      child: ValueListenableBuilder<_EdgeZoomSide?>(
+        valueListenable: activeSideNotifier,
+        builder: (context, activeSide, _) {
+          final isActive = activeSide == side;
+          return AnimatedOpacity(
+            opacity: isActive ? 1.0 : 0.0,
+            duration: Duration(milliseconds: isActive ? 90 : 220),
+            curve: Curves.easeOutCubic,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _EdgeZoomReelPainter(
+                  side: side,
+                  dark: visuals.dark,
+                  zoomNotifier: zoomNotifier,
+                  pointerYNotifier: pointerYNotifier,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _EdgeZoomReelPainter extends CustomPainter {
+  _EdgeZoomReelPainter({
+    required this.side,
+    required this.dark,
+    required this.zoomNotifier,
+    required this.pointerYNotifier,
+  }) : super(repaint: Listenable.merge([zoomNotifier, pointerYNotifier]));
+
+  final _EdgeZoomSide side;
+  final bool dark;
+  final ValueNotifier<double> zoomNotifier;
+  final ValueNotifier<double> pointerYNotifier;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Compact vertical reel (~48% of strip height) centered around active touch Y,
+    // matching the crisp minimal Codex timeline ticks with tapered top/bottom fade.
+    const step = 6.5;
+    final reelHeight = (size.height * 0.48).clamp(160.0, 260.0);
+    final halfReel = reelHeight * 0.5;
+    final focusY = (pointerYNotifier.value * size.height).clamp(
+      halfReel + 6.0,
+      math.max(halfReel + 6.0, size.height - halfReel - 6.0),
+    );
+    final topBound = focusY - halfReel;
+    final bottomBound = focusY + halfReel;
+
+    final scrollPx = zoomNotifier.value * 92.0;
+    final phase = scrollPx % step;
+    final baseIndex = (scrollPx / step).floor();
+    final startIdx = ((topBound - phase) / step).floor();
+    final endIdx = ((bottomBound - phase) / step).ceil();
+
+    final baseColor = dark ? Colors.white : const Color(0xFF1D1D22);
+    final isLeft = side == _EdgeZoomSide.left;
+    const edgePad = 7.0;
+
+    for (var i = startIdx; i <= endIdx; i++) {
+      final y = (i * step) + phase;
+      if (y < topBound || y > bottomBound) continue;
+
+      final dist = (y - focusY).abs();
+      final edgeFade = (1.0 - (dist / halfReel)).clamp(0.0, 1.0);
+      final envelope = Curves.easeOut.transform(edgeFade);
+      if (envelope <= 0.02) continue;
+
+      final focusWeight = (1.0 - (dist / 38.0)).clamp(0.0, 1.0);
+      final notchIndex = i - baseIndex;
+      final isMajor = notchIndex % 5 == 0;
+
+      final barWidth =
+          (isMajor ? 9.5 : 5.0) + focusWeight * (isMajor ? 7.5 : 5.5);
+      final barHeight = isMajor ? 1.8 : 1.25;
+      final alpha =
+          ((isMajor ? 0.55 : 0.30) + focusWeight * 0.45) * envelope;
+
+      final color = Color.lerp(
+        baseColor,
+        AppVisuals.accent,
+        focusWeight * 0.9,
+      )!.withValues(alpha: alpha.clamp(0.0, 1.0));
+
+      final left = isLeft ? edgePad : size.width - edgePad - barWidth;
+      final rrect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(left, y - barHeight * 0.5, barWidth, barHeight),
+        const Radius.circular(1.5),
+      );
+      canvas.drawRRect(rrect, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EdgeZoomReelPainter oldDelegate) =>
+      oldDelegate.side != side || oldDelegate.dark != dark;
 }
 
 class _MinimalBottomHud extends StatelessWidget {

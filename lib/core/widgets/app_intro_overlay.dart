@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+import 'package:walk_city/core/theme/app_theme_controller.dart';
 
 /// Displays an initial solid black screen for 500 ms, then plays the branded
 /// intro video with sound and smoothly crossfades into [child].
@@ -24,7 +25,8 @@ class AppIntroOverlay extends StatefulWidget {
 
 class _AppIntroOverlayState extends State<AppIntroOverlay>
     with SingleTickerProviderStateMixin {
-  static const String _videoAsset = 'assets/videos/intro_cat.mp4';
+  static const String _lightVideoAsset = 'assets/videos/intro_cat_light.mp4';
+  static const String _darkVideoAsset = 'assets/videos/intro_cat_dark.mp4';
   static const Duration _initialBlackDelay = Duration(milliseconds: 500);
   static const Duration _fadeOutLead = Duration(milliseconds: 550);
   static const Duration _fadeOutDuration = Duration(milliseconds: 520);
@@ -73,11 +75,21 @@ class _AppIntroOverlayState extends State<AppIntroOverlay>
     unawaited(_startSequence());
   }
 
+  String get _resolvedVideoAsset {
+    final mode = AppThemeController.instance.mode;
+    final isDark =
+        mode == ThemeMode.dark ||
+        (mode == ThemeMode.system &&
+            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark);
+    return isDark ? _darkVideoAsset : _lightVideoAsset;
+  }
+
   Future<void> _startSequence() async {
     _watchdogTimer = Timer(_watchdogTimeout, _startFadeOut);
 
     final controller = VideoPlayerController.asset(
-      _videoAsset,
+      _resolvedVideoAsset,
       videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
     );
     _videoController = controller;
