@@ -1,16 +1,64 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
-/// Smooth deceleration curve for responsive UI transitions (150–250 ms).
+/// Smooth deceleration curve for responsive UI transitions (180–320 ms).
 const kFluidCurve = Curves.easeOutCubic;
 
 /// Fast-out, slow-in transition curve.
 const kFigmaSmoothCurve = Curves.fastOutSlowIn;
 
-/// Natural elastic-edge scroll physics with full touch, mouse, and trackpad support.
+/// Smooth elastic-edge scroll physics with a gentle overscroll limit.
+/// Never hits a hard wall or steals scroll momentum on mobile touchscreens.
+class CappedBouncingScrollPhysics extends BouncingScrollPhysics {
+  const CappedBouncingScrollPhysics({
+    this.maxOverscroll = 56.0,
+    super.parent,
+  });
+
+  final double maxOverscroll;
+
+  @override
+  CappedBouncingScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return CappedBouncingScrollPhysics(
+      maxOverscroll: maxOverscroll,
+      parent: buildParent(ancestor),
+    );
+  }
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    if (!position.outOfRange) {
+      return offset;
+    }
+    final overscrollPastStart = math.max(
+      position.minScrollExtent - position.pixels,
+      0.0,
+    );
+    final overscrollPastEnd = math.max(
+      position.pixels - position.maxScrollExtent,
+      0.0,
+    );
+    final overscrollPast = math.max(overscrollPastStart, overscrollPastEnd);
+    final easing = (overscrollPastStart > 0.0 && offset < 0.0) ||
+        (overscrollPastEnd > 0.0 && offset > 0.0);
+
+    if (easing) {
+      return offset;
+    }
+    // Smooth asymptotic resistance: approaches maxOverscroll without locking up.
+    final ratio = (overscrollPast / maxOverscroll).clamp(0.0, 1.0);
+    final friction = (1.0 - ratio) * (1.0 - ratio) * 0.45;
+    return offset * friction;
+  }
+}
+
+/// Natural elastic-edge scroll physics with capped overscroll and full touch,
+/// mouse, and trackpad support.
 class FluidScrollBehavior extends ScrollBehavior {
   const FluidScrollBehavior();
 
@@ -24,7 +72,10 @@ class FluidScrollBehavior extends ScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) =>
-      const BouncingScrollPhysics();
+      const CappedBouncingScrollPhysics(
+        maxOverscroll: 56.0,
+        parent: AlwaysScrollableScrollPhysics(),
+      );
 
   @override
   Widget buildOverscrollIndicator(
@@ -63,8 +114,8 @@ class _PressScaleState extends State<PressScale>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 65),
-      reverseDuration: const Duration(milliseconds: 140),
+      duration: const Duration(milliseconds: 90),
+      reverseDuration: const Duration(milliseconds: 180),
     );
     _updateTween();
   }
@@ -93,8 +144,7 @@ class _PressScaleState extends State<PressScale>
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildAnimated(Widget child) {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: widget.onTap != null
@@ -127,20 +177,23 @@ class _PressScaleState extends State<PressScale>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        child: ScaleTransition(scale: _scale, child: widget.child),
+        child: ScaleTransition(scale: _scale, child: child),
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => _buildAnimated(widget.child);
 }
 
-/// Snappy 200ms height & cross-fade morph inside an isolated [RepaintBoundary].
+/// Smooth height & cross-fade morph inside an isolated [RepaintBoundary].
 class SmoothExpandSwitcher extends StatelessWidget {
   const SmoothExpandSwitcher({
     super.key,
     required this.expanded,
     required this.collapsedChild,
     required this.expandedChild,
-    this.duration = const Duration(milliseconds: 300),
+    this.duration = const Duration(milliseconds: 340),
   });
 
   final bool expanded;
@@ -153,10 +206,10 @@ class SmoothExpandSwitcher extends StatelessWidget {
     return RepaintBoundary(
       child: AnimatedCrossFade(
         duration: duration,
-        reverseDuration: const Duration(milliseconds: 260),
+        reverseDuration: const Duration(milliseconds: 300),
         firstCurve: Curves.easeOutCubic,
-        secondCurve: Curves.easeInCubic,
-        sizeCurve: Curves.easeInOutCubic,
+        secondCurve: Curves.easeOutCubic,
+        sizeCurve: Curves.easeInOutCubicEmphasized,
         alignment: Alignment.topCenter,
         layoutBuilder: (topChild, topChildKey, bottomChild, bottomChildKey) =>
             Stack(
@@ -183,7 +236,7 @@ class SmoothExpandSwitcher extends StatelessWidget {
   }
 }
 
-/// Fast fade transition for MaterialPageRoute.
+/// Smooth fade + gentle vertical settle transition for MaterialPageRoute.
 class FluidPageTransitionsBuilder extends PageTransitionsBuilder {
   const FluidPageTransitionsBuilder();
 
@@ -195,22 +248,29 @@ class FluidPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final fade = CurvedAnimation(
+    final curved = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
-    return FadeTransition(opacity: fade, child: child);
+    final slide = Tween<Offset>(
+      begin: const Offset(0.0, 0.025),
+      end: Offset.zero,
+    ).animate(curved);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(position: slide, child: child),
+    );
   }
 }
 
-/// Keeps bottom-bar tabs permanently mounted with a snappy 180ms cross-fade.
+/// Keeps bottom-bar tabs permanently mounted with a smooth directional slide + cross-fade.
 class FluidTabStack extends StatefulWidget {
   const FluidTabStack({
     super.key,
     required this.index,
     required this.children,
-    this.duration = const Duration(milliseconds: 240),
+    this.duration = const Duration(milliseconds: 300),
   });
 
   final int index;
@@ -226,6 +286,7 @@ class _FluidTabStackState extends State<FluidTabStack>
   late final AnimationController _controller;
   late final Animation<double> _curved;
   late int _previousIndex;
+  int _direction = 1;
   bool _animating = false;
 
   @override
@@ -243,7 +304,7 @@ class _FluidTabStackState extends State<FluidTabStack>
       });
     _curved = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeInOutCubic,
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -252,6 +313,7 @@ class _FluidTabStackState extends State<FluidTabStack>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.index != widget.index) {
       _previousIndex = oldWidget.index;
+      _direction = widget.index >= oldWidget.index ? 1 : -1;
       _animating = true;
       _controller.forward(from: 0.0);
     }
@@ -274,6 +336,7 @@ class _FluidTabStackState extends State<FluidTabStack>
             active: i == widget.index,
             previous: _animating && i == _previousIndex,
             animating: _animating,
+            direction: _direction,
             curved: _curved,
             child: widget.children[i],
           ),
@@ -288,6 +351,7 @@ class _TabSlot extends StatelessWidget {
     required this.active,
     required this.previous,
     required this.animating,
+    required this.direction,
     required this.curved,
     required this.child,
   });
@@ -295,6 +359,7 @@ class _TabSlot extends StatelessWidget {
   final bool active;
   final bool previous;
   final bool animating;
+  final int direction;
   final Animation<double> curved;
   final Widget child;
 
@@ -305,17 +370,30 @@ class _TabSlot extends StatelessWidget {
         ? (animating ? curved : kAlwaysCompleteAnimation)
         : (previous ? ReverseAnimation(curved) : kAlwaysDismissedAnimation);
 
-    // Tree depth is invariant across active / previous / idle so tab states
-    // are preserved permanently without rebuilds or reloads.
+    final Animation<Offset> offset = active && animating
+        ? Tween<Offset>(
+            begin: Offset(0.03 * direction, 0.0),
+            end: Offset.zero,
+          ).animate(curved)
+        : previous && animating
+        ? Tween<Offset>(
+            begin: Offset.zero,
+            end: Offset(-0.02 * direction, 0.0),
+          ).animate(curved)
+        : const AlwaysStoppedAnimation<Offset>(Offset.zero);
+
     return Offstage(
       offstage: !visible,
       child: TickerMode(
         enabled: active,
         child: IgnorePointer(
           ignoring: !active,
-          child: FadeTransition(
-            opacity: opacity,
-            child: RepaintBoundary(child: child),
+          child: SlideTransition(
+            position: offset,
+            child: FadeTransition(
+              opacity: opacity,
+              child: RepaintBoundary(child: child),
+            ),
           ),
         ),
       ),
@@ -323,12 +401,12 @@ class _TabSlot extends StatelessWidget {
   }
 }
 
-/// Fast, natural transition (210ms) for subviews layered inside MainScreen.
+/// Smooth, natural transition for subviews layered inside MainScreen.
 class FluidOverlaySwitcher extends StatelessWidget {
   const FluidOverlaySwitcher({
     super.key,
     required this.child,
-    this.duration = const Duration(milliseconds: 260),
+    this.duration = const Duration(milliseconds: 300),
   });
 
   final Widget child;
@@ -338,7 +416,7 @@ class FluidOverlaySwitcher extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
       duration: duration,
-      reverseDuration: const Duration(milliseconds: 220),
+      reverseDuration: const Duration(milliseconds: 250),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       layoutBuilder: (currentChild, previousChildren) => Stack(
@@ -353,7 +431,7 @@ class FluidOverlaySwitcher extends StatelessWidget {
           return node;
         }
         final slide = Tween<Offset>(
-          begin: const Offset(0.035, 0.0),
+          begin: const Offset(0.04, 0.0),
           end: Offset.zero,
         ).animate(animation);
         return SlideTransition(
@@ -369,14 +447,14 @@ class FluidOverlaySwitcher extends StatelessWidget {
   }
 }
 
-/// Lightweight finite entrance animation for popover rows.
+/// Smooth entrance animation for list cards and popover rows.
 class StaggeredEntrance extends StatefulWidget {
   const StaggeredEntrance({
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 180),
-    this.offset = const Offset(0, 8),
+    this.duration = const Duration(milliseconds: 280),
+    this.offset = const Offset(0, 14),
     this.curve = Curves.easeOutCubic,
   });
 
@@ -499,8 +577,8 @@ class _GlassToastWidgetState extends State<_GlassToastWidget>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 190),
-      reverseDuration: const Duration(milliseconds: 150),
+      duration: const Duration(milliseconds: 220),
+      reverseDuration: const Duration(milliseconds: 170),
     );
     final curved = CurvedAnimation(
       parent: _controller,
@@ -608,8 +686,10 @@ class _GlassToastWidgetState extends State<_GlassToastWidget>
   }
 }
 
-/// Instant theme switch wrapper without full-screen snapshot capture stalls.
-class ThemeRevealHost extends StatelessWidget {
+/// Circular wave theme transition radiating smoothly from the tapped theme icon.
+/// Captures a lightweight snapshot of the previous theme and clips an expanding
+/// circular hole from [origin] over the newly themed live UI at 60/120fps.
+class ThemeRevealHost extends StatefulWidget {
   const ThemeRevealHost({
     super.key,
     required this.child,
@@ -622,9 +702,202 @@ class ThemeRevealHost extends StatelessWidget {
     Offset? origin,
     Future<void> Function() applyThemeChange,
   ) async {
-    await applyThemeChange();
+    final state = context.findAncestorStateOfType<_ThemeRevealHostState>();
+    if (state == null) {
+      await applyThemeChange();
+      return;
+    }
+    await state._triggerReveal(origin, applyThemeChange);
   }
 
   @override
-  Widget build(BuildContext context) => child;
+  State<ThemeRevealHost> createState() => _ThemeRevealHostState();
+}
+
+class _ThemeRevealHostState extends State<ThemeRevealHost>
+    with SingleTickerProviderStateMixin {
+  final GlobalKey _boundaryKey = GlobalKey();
+  late final AnimationController _controller;
+  late final Animation<double> _progress;
+
+  ui.Image? _oldSnapshot;
+  Offset _origin = Offset.zero;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 440),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _clearSnapshot();
+        }
+      });
+    _progress = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  void _clearSnapshot() {
+    final img = _oldSnapshot;
+    _oldSnapshot = null;
+    _busy = false;
+    if (mounted) {
+      setState(() {});
+    }
+    img?.dispose();
+  }
+
+  Future<void> _triggerReveal(
+    Offset? globalOrigin,
+    Future<void> Function() applyThemeChange,
+  ) async {
+    if (_busy) {
+      await applyThemeChange();
+      return;
+    }
+
+    final boundary =
+        _boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null || !boundary.hasSize) {
+      await applyThemeChange();
+      return;
+    }
+
+    _busy = true;
+    ui.Image? snapshot;
+    try {
+      // 1.0x capture is 2-4x faster on mobile GPU and looks identical during a 420ms wave.
+      snapshot = await boundary.toImage(pixelRatio: 1.0);
+    } catch (_) {
+      snapshot = null;
+    }
+
+    if (snapshot == null || !mounted) {
+      snapshot?.dispose();
+      _busy = false;
+      await applyThemeChange();
+      return;
+    }
+
+    final size = boundary.size;
+    final localOrigin = globalOrigin != null
+        ? boundary.globalToLocal(globalOrigin)
+        : size.topLeft(const Offset(36, 56));
+
+    _controller.value = 0.0;
+    setState(() {
+      _oldSnapshot?.dispose();
+      _oldSnapshot = snapshot;
+      _origin = localOrigin;
+    });
+
+    await applyThemeChange();
+    if (!mounted) {
+      _clearSnapshot();
+      return;
+    }
+
+    // Let the new theme finish its single rebuild frame while still covered by
+    // the snapshot, then run the wave smoothly without dropping the first frames.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) {
+      _clearSnapshot();
+      return;
+    }
+
+    await _controller.forward(from: 0.0);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _oldSnapshot?.dispose();
+    _oldSnapshot = null;
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot = _oldSnapshot;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          key: _boundaryKey,
+          child: widget.child,
+        ),
+        if (snapshot != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _progress,
+                  builder: (context, _) => CustomPaint(
+                    painter: _ThemeWavePainter(
+                      snapshot: snapshot,
+                      origin: _origin,
+                      progress: _progress.value,
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ThemeWavePainter extends CustomPainter {
+  const _ThemeWavePainter({
+    required this.snapshot,
+    required this.origin,
+    required this.progress,
+  });
+
+  final ui.Image snapshot;
+  final Offset origin;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final maxDx = math.max(origin.dx, size.width - origin.dx);
+    final maxDy = math.max(origin.dy, size.height - origin.dy);
+    final maxRadius = math.sqrt(maxDx * maxDx + maxDy * maxDy) + 8.0;
+    final radius = maxRadius * progress;
+
+    final fullRect = Offset.zero & size;
+    // PathFillType.evenOdd avoids expensive CPU boolean Path.combine every frame.
+    final clipPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(fullRect)
+      ..addOval(Rect.fromCircle(center: origin, radius: radius));
+
+    canvas.save();
+    canvas.clipPath(clipPath);
+    final src = Rect.fromLTWH(
+      0,
+      0,
+      snapshot.width.toDouble(),
+      snapshot.height.toDouble(),
+    );
+    canvas.drawImageRect(
+      snapshot,
+      src,
+      fullRect,
+      Paint()..filterQuality = FilterQuality.low,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ThemeWavePainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.origin != origin ||
+      oldDelegate.snapshot != snapshot;
 }

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:maplibre/maplibre.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_assets.dart';
@@ -62,7 +63,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   final ValueNotifier<bool> _detailMarkersNotifier = ValueNotifier(
     MapConfig.INITIAL_ZOOM >= MapConfig.DETAIL_PIN_ZOOM,
   );
-  final ValueNotifier<bool> _is3dNotifier = ValueNotifier(true);
+  Geographic? _userLocation;
+  bool _locating = false;
+  bool _didRequestInitialLocation = false;
   final ValueNotifier<_EdgeZoomSide?> _activeZoomSideNotifier = ValueNotifier(
     null,
   );
@@ -100,6 +103,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     _inertiaTicker = createTicker(_onInertiaTick);
     if (_hasActivated) {
       _armStyleReadyFallback();
+      _requestInitialLocationIfNeeded();
     }
   }
 
@@ -109,6 +113,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     if (widget.active && !_hasActivated) {
       _hasActivated = true;
       _armStyleReadyFallback();
+      _requestInitialLocationIfNeeded();
     }
     if (!widget.active) {
       _stopInertia();
@@ -133,7 +138,6 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     _inertiaTicker.dispose();
     _zoomNotifier.dispose();
     _detailMarkersNotifier.dispose();
-    _is3dNotifier.dispose();
     _activeZoomSideNotifier.dispose();
     _edgePointerYNotifier.dispose();
     _styleReadyNotifier.dispose();
@@ -159,11 +163,101 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   }).toList();
 
   double _targetPitchForZoom(double zoom) {
-    if (!_is3dNotifier.value) return 0.0;
     final t = ((zoom - MapConfig.PITCH_FADE_END_ZOOM) /
             (MapConfig.PITCH_FADE_START_ZOOM - MapConfig.PITCH_FADE_END_ZOOM))
         .clamp(0.0, 1.0);
     return _preferred3dPitch * Curves.easeInOutCubic.transform(t);
+  }
+
+  void _requestInitialLocationIfNeeded() {
+    if (_didRequestInitialLocation || _isFlutterTest) return;
+    _didRequestInitialLocation = true;
+    unawaited(_locateUser(moveCamera: false, showErrors: false));
+  }
+
+  Future<void> _locateUser({
+    bool moveCamera = true,
+    bool showErrors = true,
+  }) async {
+    if (_locating) return;
+    if (mounted && moveCamera) {
+      setState(() => _locating = true);
+    }
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (showErrors && mounted) {
+          GlassToast.show(
+            context,
+            message: 'Включите геолокацию на устройстве',
+            icon: Icons.location_off_rounded,
+          );
+        }
+        if (moveCamera) _recenterToNovokuznetsk();
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        if (showErrors && mounted) {
+          GlassToast.show(
+            context,
+            message: 'Нет доступа к местоположению',
+            icon: Icons.location_disabled_rounded,
+          );
+        }
+        if (moveCamera) _recenterToNovokuznetsk();
+        return;
+      }
+
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+      if (!mounted) return;
+      final point = Geographic(lon: pos.longitude, lat: pos.latitude);
+      setState(() => _userLocation = point);
+
+      if (moveCamera) {
+        _stopInertia();
+        unawaited(HapticFeedback.selectionClick());
+        _zoomNotifier.value = MapConfig.INITIAL_ZOOM;
+        _detailMarkersNotifier.value = true;
+        unawaited(
+          _mapController?.animateCamera(
+            CameraUpdate.position(
+              center: point,
+              zoom: MapConfig.INITIAL_ZOOM,
+              pitch: _preferred3dPitch,
+              bearing: MapConfig.INITIAL_BEARING,
+            ),
+            animation: const CameraAnimation.ease(
+              duration: Duration(milliseconds: 420),
+              curve: Curves.easeOutCubic,
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (showErrors && mounted) {
+        GlassToast.show(
+          context,
+          message: 'Не удалось определить местоположение',
+          icon: Icons.location_searching_rounded,
+        );
+      }
+      if (moveCamera) _recenterToNovokuznetsk();
+    } finally {
+      if (mounted && _locating) {
+        setState(() => _locating = false);
+      }
+    }
   }
 
   /// Logarithmic / altitude-proportional zoom speed matching Blink's video feel.
@@ -322,7 +416,6 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   void _recenterToNovokuznetsk() {
     _stopInertia();
     unawaited(HapticFeedback.selectionClick());
-    _is3dNotifier.value = true;
     _zoomNotifier.value = MapConfig.INITIAL_ZOOM;
     _detailMarkersNotifier.value = true;
     unawaited(
@@ -341,37 +434,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     );
   }
 
-  void _toggle3dMode() {
-    _stopInertia();
-    unawaited(HapticFeedback.selectionClick());
-    final next3d = !_is3dNotifier.value;
-    _is3dNotifier.value = next3d;
-    final cam = _mapController?.getCamera();
-    final curZoom = cam?.zoom ?? _zoomNotifier.value;
-    final targetZoom = next3d && curZoom < 14.2 ? MapConfig.INITIAL_ZOOM : curZoom;
-    final targetPitch = next3d ? _preferred3dPitch : 0.0;
-    _zoomNotifier.value = targetZoom;
-    _detailMarkersNotifier.value = targetZoom >= MapConfig.DETAIL_PIN_ZOOM;
-
-    unawaited(
-      _mapController?.animateCamera(
-        CameraUpdate.position(zoom: targetZoom, pitch: targetPitch),
-        animation: const CameraAnimation.ease(
-          duration: Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-        ),
-      ),
-    );
-  }
-
   void _focusSpot(MapSpot spot) {
     _stopInertia();
     final targetZoom = math
         .max(_zoomNotifier.value, 15.8)
         .clamp(MapConfig.DETAIL_PIN_ZOOM, MapConfig.MAX_ZOOM);
-    final targetPitch = _is3dNotifier.value
-        ? math.max(54.0, _preferred3dPitch)
-        : 0.0;
+    final targetPitch = math.max(54.0, _preferred3dPitch);
     setState(() {
       _selectedSpot = spot;
       _routeActive = false;
@@ -542,10 +610,6 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         _detailMarkersNotifier.value = showDetail;
       }
       if (event.reason == CameraChangeReason.gesture) {
-        final is3d = cam.pitch >= 8.0;
-        if (_is3dNotifier.value != is3d) {
-          _is3dNotifier.value = is3d;
-        }
         if (cam.pitch >= 22.0) {
           _preferred3dPitch = cam.pitch.clamp(35.0, MapConfig.MAX_PITCH);
         }
@@ -717,9 +781,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                                     WidgetLayer(
                                       allowInteraction: true,
                                       markers: [
-                                        if (_routeActive)
+                                        if (_userLocation != null || _routeActive)
                                           Marker(
-                                            point: _userOrigin,
+                                            point: _userLocation ?? _userOrigin,
                                             size: Size.square(r.s(22)),
                                             child: const _OriginPulseDot(),
                                           ),
@@ -903,20 +967,16 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                         ],
                       ),
                     ),
-                    // Minimalist bottom HUD (3D/2D + Recenter to Novokuznetsk).
+                    // Minimalist bottom HUD: My Location button (always 3D).
                     if (_selectedSpot == null)
                       Positioned(
                         left: r.x(16),
                         right: r.x(16),
                         bottom: navClearance + r.y(4),
-                        child: ValueListenableBuilder<bool>(
-                          valueListenable: _is3dNotifier,
-                          builder: (context, is3d, _) => _MinimalBottomHud(
-                            r: r,
-                            is3d: is3d,
-                            onRecenter: _recenterToNovokuznetsk,
-                            onToggle3d: _toggle3dMode,
-                          ),
+                        child: _MinimalBottomHud(
+                          r: r,
+                          locating: _locating,
+                          onLocateMe: () => unawaited(_locateUser()),
                         ),
                       ),
                     Positioned(
@@ -1169,15 +1229,13 @@ class _EdgeZoomReelPainter extends CustomPainter {
 class _MinimalBottomHud extends StatelessWidget {
   const _MinimalBottomHud({
     required this.r,
-    required this.is3d,
-    required this.onRecenter,
-    required this.onToggle3d,
+    required this.locating,
+    required this.onLocateMe,
   });
 
   final AppResponsive r;
-  final bool is3d;
-  final VoidCallback onRecenter;
-  final VoidCallback onToggle3d;
+  final bool locating;
+  final VoidCallback onLocateMe;
 
   @override
   Widget build(BuildContext context) {
@@ -1189,51 +1247,16 @@ class _MinimalBottomHud extends StatelessWidget {
     final borderColor = fgColor.withValues(alpha: 0.14);
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        PressScale(
-          onTap: onToggle3d,
-          child: Container(
-            key: const Key('map_3d_toggle'),
-            height: r.y(38),
-            padding: EdgeInsets.symmetric(horizontal: r.x(14)),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: is3d ? AppVisuals.accent : bgColor,
-              borderRadius: BorderRadius.circular(r.s(20)),
-              border: Border.all(
-                color: is3d
-                    ? Colors.white.withValues(alpha: 0.30)
-                    : borderColor,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: visuals.shadow,
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Text(
-              is3d ? '3D' : '2D',
-              style: TextStyle(
-                fontFamily: 'UNCAGE',
-                fontSize: r.f(11.5),
-                fontWeight: FontWeight.w700,
-                color: is3d ? Colors.white : fgColor,
-              ),
-            ),
-          ),
-        ),
-        SizedBox(width: r.x(10)),
         Semantics(
           button: true,
-          label: 'Вернуться в центр Новокузнецка',
+          label: 'Моё местоположение',
           child: PressScale(
-            onTap: onRecenter,
+            onTap: onLocateMe,
             child: Container(
-              key: const Key('map_recenter_button'),
-              height: r.y(38),
+              key: const Key('map_location_button'),
+              height: r.y(40),
               padding: EdgeInsets.symmetric(horizontal: r.x(14)),
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -1251,14 +1274,24 @@ class _MinimalBottomHud extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.my_location_rounded,
-                    size: r.s(17),
-                    color: AppVisuals.accent,
-                  ),
+                  if (locating)
+                    SizedBox(
+                      width: r.s(16),
+                      height: r.s(16),
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppVisuals.accent,
+                      ),
+                    )
+                  else
+                    Icon(
+                      Icons.my_location_rounded,
+                      size: r.s(18),
+                      color: AppVisuals.accent,
+                    ),
                   SizedBox(width: r.x(6)),
                   Text(
-                    'Новокузнецк',
+                    'Моё местоположение',
                     style: TextStyle(
                       fontFamily: 'Arial',
                       fontSize: r.f(13),

@@ -33,7 +33,8 @@ class _ShopScreenState extends State<ShopScreen> {
     if (_balance < cost) {
       showPinkAlert(
         context,
-        message: 'Недостаточно баллов! Проходите задания, чтобы накопить больше.',
+        message:
+            'Недостаточно баллов! Проходите задания, чтобы накопить больше.',
       );
       return;
     }
@@ -87,42 +88,14 @@ class _ShopScreenState extends State<ShopScreen> {
                 child: SafeArea(
                   top: false,
                   bottom: false,
-                  child: Column(
+                  child: Stack(
                     children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          sidePad,
-                          r.y(32),
-                          sidePad,
-                          r.y(23),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _ShopTab(
-                                label: 'Скидки',
-                                r: r,
-                                selected: !_showMerch,
-                                onTap: () => setState(() => _showMerch = false),
-                              ),
-                            ),
-                            SizedBox(width: r.x(12)),
-                            Expanded(
-                              child: _ShopTab(
-                                label: 'Мерч',
-                                r: r,
-                                selected: _showMerch,
-                                onTap: () => setState(() => _showMerch = true),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
+                      Positioned.fill(
                         child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.fromLTRB(
                             sidePad,
-                            0,
+                            r.y(32) + r.y(40) + r.y(23),
                             sidePad,
                             BottomNavClearance.of(context) + r.y(14),
                           ),
@@ -151,11 +124,14 @@ class _ShopScreenState extends State<ShopScreen> {
                                             r: r,
                                             isDark: isDark,
                                             filterActive: _maxPriceFilter > 0,
-                                            onSearchChanged: (v) =>
-                                                setState(() => _searchQuery = v),
+                                            onSearchChanged: (v) => setState(
+                                              () => _searchQuery = v,
+                                            ),
                                             onFilterTap: () => setState(() {
                                               _maxPriceFilter =
-                                                  _maxPriceFilter == 0 ? 350 : 0;
+                                                  _maxPriceFilter == 0
+                                                  ? 350
+                                                  : 0;
                                             }),
                                           ),
                                           SizedBox(height: r.y(12)),
@@ -226,6 +202,64 @@ class _ShopScreenState extends State<ShopScreen> {
                           ),
                         ),
                       ),
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        visuals.page.withValues(alpha: 0.78),
+                                        visuals.page.withValues(alpha: 0.35),
+                                        visuals.page.withValues(alpha: 0.0),
+                                      ],
+                                      stops: const [0.0, 0.55, 1.0],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                sidePad,
+                                r.y(32),
+                                sidePad,
+                                r.y(16),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: _ShopTab(
+                                      label: 'Скидки',
+                                      r: r,
+                                      selected: !_showMerch,
+                                      onTap: () =>
+                                          setState(() => _showMerch = false),
+                                    ),
+                                  ),
+                                  SizedBox(width: r.x(12)),
+                                  Expanded(
+                                    child: _ShopTab(
+                                      label: 'Мерч',
+                                      r: r,
+                                      selected: _showMerch,
+                                      onTap: () =>
+                                          setState(() => _showMerch = true),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -266,7 +300,7 @@ class _ShopTab extends StatelessWidget {
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(50)),
         fillColor: fillColor,
-        frostBlur: 5.5,
+        frostBlur: 5.0,
         refraction: false,
         child: SizedBox(
           height: r.y(40),

@@ -81,131 +81,161 @@ class _TasksScreenState extends State<TasksScreen> {
                 child: SafeArea(
                   top: false,
                   bottom: false,
-                  child: Column(
+                  child: Stack(
                     children: [
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          sidePad,
-                          r.y(32),
-                          sidePad,
-                          r.y(24),
-                        ),
-                        child: _Tabs(
-                          r: r,
-                          showMissions: _showMissions,
-                          onSelect: (value) =>
-                              setState(() => _showMissions = value),
-                        ),
-                      ),
-                      Expanded(
+                      Positioned.fill(
                         child: SingleChildScrollView(
                           padding: EdgeInsets.fromLTRB(
                             sidePad,
-                            0,
+                            r.y(32) + r.y(40) + r.y(24),
                             sidePad,
                             BottomNavClearance.of(context) + r.y(14),
                           ),
                           child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 260),
-                            reverseDuration: const Duration(milliseconds: 200),
-                            switchInCurve: kFluidCurve,
-                            switchOutCurve: Curves.easeOut,
-                            child: Column(
-                              key: ValueKey<bool>(_showMissions),
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (_showMissions)
-                                  MissionBanner(
-                                    r: r,
-                                    onSpendPoints: widget.onOpenShop,
-                                  )
-                                else
-                                  _RandomMarkersBanner(
-                                    r: r,
-                                    onFindMarkers: widget.onOpenMap,
-                                  ),
-                                SizedBox(height: r.y(24)),
-                                Padding(
-                                  padding: EdgeInsets.only(left: r.x(3)),
-                                  child: _SearchFilters(
-                                    r: r,
-                                    searchOpen: _showSearch,
-                                    nearbyOnly: _nearbyOnly,
-                                    fastOnly: _fastOnly,
-                                    onToggleSearch: () => setState(() {
-                                      _showSearch = !_showSearch;
-                                      if (!_showSearch) _query = '';
-                                    }),
-                                    onResetFilters: () => setState(() {
-                                      _nearbyOnly = false;
-                                      _fastOnly = false;
-                                    }),
-                                    onToggleNearby: () => setState(
-                                      () => _nearbyOnly = !_nearbyOnly,
-                                    ),
-                                    onToggleFast: () =>
-                                        setState(() => _fastOnly = !_fastOnly),
-                                  ),
+                          duration: const Duration(milliseconds: 280),
+                          reverseDuration: const Duration(milliseconds: 220),
+                          switchInCurve: kFluidCurve,
+                          switchOutCurve: Curves.easeInCubic,
+                          child: Column(
+                            key: ValueKey<bool>(_showMissions),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (_showMissions)
+                                MissionBanner(
+                                  r: r,
+                                  onSpendPoints: widget.onOpenShop,
+                                )
+                              else
+                                _RandomMarkersBanner(
+                                  r: r,
+                                  onFindMarkers: widget.onOpenMap,
                                 ),
-                                AnimatedSize(
-                                  duration: const Duration(milliseconds: 240),
-                                  curve: kFluidCurve,
-                                  child: _showSearch
-                                      ? Padding(
-                                          padding: EdgeInsets.only(
-                                            top: 10 * scale,
-                                          ),
-                                          child: TextField(
-                                            onChanged: (v) =>
-                                                setState(() => _query = v),
-                                            style: TextStyle(
-                                              color: AppVisuals.of(
-                                                context,
-                                              ).heading,
-                                            ),
-                                            decoration: InputDecoration(
-                                              hintText: _showMissions
-                                                  ? 'Поиск миссий…'
-                                                  : 'Поиск маршрутов…',
-                                              prefixIcon: const Icon(
-                                                Icons.search,
-                                              ),
-                                              isDense: true,
-                                              border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(14),
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                      : const SizedBox.shrink(),
+                              SizedBox(height: r.y(24)),
+                              Padding(
+                                padding: EdgeInsets.only(left: r.x(3)),
+                                child: _SearchFilters(
+                                  r: r,
+                                  searchOpen: _showSearch,
+                                  nearbyOnly: _nearbyOnly,
+                                  fastOnly: _fastOnly,
+                                  onToggleSearch: () => setState(() {
+                                    _showSearch = !_showSearch;
+                                    if (!_showSearch) _query = '';
+                                  }),
+                                  onResetFilters: () => setState(() {
+                                    _nearbyOnly = false;
+                                    _fastOnly = false;
+                                  }),
+                                  onToggleNearby: () => setState(
+                                    () => _nearbyOnly = !_nearbyOnly,
+                                  ),
+                                  onToggleFast: () =>
+                                      setState(() => _fastOnly = !_fastOnly),
                                 ),
-                                SizedBox(height: r.y(12)),
-                                if (_showMissions)
-                                  MissionList(
+                              ),
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 240),
+                                curve: kFluidCurve,
+                                child: _showSearch
+                                    ? Padding(
+                                        padding: EdgeInsets.only(
+                                          top: 10 * scale,
+                                        ),
+                                        child: TextField(
+                                          onChanged: (v) =>
+                                              setState(() => _query = v),
+                                          style: TextStyle(
+                                            color: AppVisuals.of(
+                                              context,
+                                            ).heading,
+                                          ),
+                                          decoration: InputDecoration(
+                                            hintText: _showMissions
+                                                ? 'Поиск миссий…'
+                                                : 'Поиск маршрутов…',
+                                            prefixIcon: const Icon(
+                                              Icons.search,
+                                            ),
+                                            isDense: true,
+                                            border: OutlineInputBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                              SizedBox(height: r.y(12)),
+                              if (_showMissions)
+                                MissionList(
+                                  r: r,
+                                  missions: missions,
+                                  onOpenMap: widget.onOpenMap,
+                                )
+                              else
+                                for (var i = 0; i < routes.length; i++) ...[
+                                  _RouteCard(
+                                    route: routes[i],
                                     r: r,
-                                    missions: missions,
-                                    onOpenMap: widget.onOpenMap,
-                                  )
-                                else
-                                  for (var i = 0; i < routes.length; i++) ...[
-                                    _RouteCard(
-                                      route: routes[i],
-                                      r: r,
-                                      favorite: _favorites.contains(i),
-                                      onToggleFavorite: () => setState(
-                                        () => _favorites.contains(i)
-                                            ? _favorites.remove(i)
-                                            : _favorites.add(i),
-                                      ),
-                                      onStart: widget.onOpenMap,
+                                    favorite: _favorites.contains(i),
+                                    onToggleFavorite: () => setState(
+                                      () => _favorites.contains(i)
+                                          ? _favorites.remove(i)
+                                          : _favorites.add(i),
                                     ),
-                                    if (i < routes.length - 1)
-                                      SizedBox(height: r.y(12)),
-                                  ],
-                              ],
-                            ),
+                                    onStart: widget.onOpenMap,
+                                  ),
+                                  if (i < routes.length - 1)
+                                    SizedBox(height: r.y(12)),
+                                ],
+                            ],
                           ),
+                        ),
+                      ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        AppVisuals.of(context).page
+                                            .withValues(alpha: 0.82),
+                                        AppVisuals.of(context).page
+                                            .withValues(alpha: 0.38),
+                                        AppVisuals.of(context).page
+                                            .withValues(alpha: 0.0),
+                                      ],
+                                      stops: const [0.0, 0.55, 1.0],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                sidePad,
+                                r.y(32),
+                                sidePad,
+                                r.y(16),
+                              ),
+                              child: _Tabs(
+                                r: r,
+                                showMissions: _showMissions,
+                                onSelect: (value) =>
+                                    setState(() => _showMissions = value),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -283,16 +313,8 @@ class _GlassTaskTab extends StatelessWidget {
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(50)),
         fillColor: fillColor,
-        frostBlur: 5.5,
+        frostBlur: 5.0,
         refraction: false,
-        boxShadow: selected
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x40000000),
-                  blurRadius: 5,
-                ),
-              ],
         child: SizedBox(
           height: r.y(40),
           child: Center(

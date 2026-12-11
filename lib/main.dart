@@ -29,7 +29,7 @@ void main() async {
 
   final preferences = await SharedPreferences.getInstance();
   final onboardingCompleted =
-      preferences.getBool('onboarding_completed') ?? false;
+      preferences.getBool('onboarding_completedcd /home/kuku/Storage/Documents/GitHub/petlyay_gorod && flutter run -d linux --dart-define=SKIP_AUTH=true') ?? false;
 
   runApp(
     BlocProvider(

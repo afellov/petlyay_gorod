@@ -151,7 +151,14 @@ class MissionList extends StatelessWidget {
     return Column(
       children: [
         for (var i = 0; i < missions.length; i++) ...[
-          MissionCard(mission: missions[i], r: r, onOpenMap: onOpenMap),
+          StaggeredEntrance(
+            delay: Duration(milliseconds: i * 45),
+            child: MissionCard(
+              mission: missions[i],
+              r: r,
+              onOpenMap: onOpenMap,
+            ),
+          ),
           if (i < missions.length - 1) SizedBox(height: r.y(12)),
         ],
       ],

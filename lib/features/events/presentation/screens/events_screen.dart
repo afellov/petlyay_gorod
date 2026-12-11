@@ -86,82 +86,9 @@ class _EventsScreenState extends State<EventsScreen> {
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1140),
-                      child: Column(
+                      child: Stack(
                         children: [
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              horizontalPad,
-                              r.y(12),
-                              horizontalPad,
-                              0,
-                            ),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: _BackButton(
-                                r: r,
-                                onPressed: widget.onBack,
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              horizontalPad,
-                              r.y(22),
-                              horizontalPad,
-                              _showSearch ? r.y(10) : r.y(22),
-                            ),
-                            child: _EventFilters(
-                              r: r,
-                              searchOpen: _showSearch,
-                              nearbyOnly: _nearbyOnly,
-                              selectedKind: _selectedKind,
-                              selectedDate: _selectedDate,
-                              onToggleSearch: () => setState(() {
-                                _showSearch = !_showSearch;
-                                if (!_showSearch) _query = '';
-                              }),
-                              onToggleNearby: () =>
-                                  setState(() => _nearbyOnly = !_nearbyOnly),
-                              onSelectKind: (kind) => setState(() {
-                                _selectedKind = kind;
-                                _expandedIndex = null;
-                              }),
-                              onSelectDate: (date) => setState(() {
-                                _selectedDate = date;
-                                _expandedIndex = null;
-                              }),
-                            ),
-                          ),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
-                            child: _showSearch
-                                ? Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      horizontalPad,
-                                      0,
-                                      horizontalPad,
-                                      r.y(14),
-                                    ),
-                                    child: TextField(
-                                      onChanged: (v) =>
-                                          setState(() => _query = v),
-                                      style: TextStyle(color: visuals.heading),
-                                      decoration: InputDecoration(
-                                        hintText: 'Поиск мероприятий…',
-                                        prefixIcon: const Icon(Icons.search),
-                                        isDense: true,
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            r.s(14),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                          Expanded(
+                          Positioned.fill(
                             child: events.isEmpty
                                 ? Center(
                                     child: Text(
@@ -174,9 +101,17 @@ class _EventsScreenState extends State<EventsScreen> {
                                     ),
                                   )
                                 : SingleChildScrollView(
+                                    physics:
+                                        const AlwaysScrollableScrollPhysics(),
                                     padding: EdgeInsets.fromLTRB(
                                       horizontalPad,
-                                      0,
+                                      r.y(12) +
+                                          r.s(32) +
+                                          r.y(22) +
+                                          r.y(40) +
+                                          (_showSearch
+                                              ? r.y(10) + r.y(54) + r.y(14)
+                                              : r.y(22)),
                                       horizontalPad,
                                       scrollBottomPad,
                                     ),
@@ -210,18 +145,22 @@ class _EventsScreenState extends State<EventsScreen> {
                                                     ),
                                                     expanded:
                                                         _expandedIndex == index,
-                                                    collapsedChild: GestureDetector(
-                                                      behavior:
-                                                          HitTestBehavior.opaque,
-                                                      onTap: () => setState(
-                                                        () => _expandedIndex =
-                                                            index,
-                                                      ),
-                                                      child: _EventListCard(
-                                                        event: events[index],
-                                                        r: r,
-                                                      ),
-                                                    ),
+                                                    collapsedChild:
+                                                        GestureDetector(
+                                                          behavior:
+                                                              HitTestBehavior
+                                                                  .opaque,
+                                                          onTap: () => setState(
+                                                            () =>
+                                                                _expandedIndex =
+                                                                    index,
+                                                          ),
+                                                          child: _EventListCard(
+                                                            event:
+                                                                events[index],
+                                                            r: r,
+                                                          ),
+                                                        ),
                                                     expandedChild:
                                                         _ExpandedEventCard(
                                                           event: events[index],
@@ -243,6 +182,124 @@ class _EventsScreenState extends State<EventsScreen> {
                                       },
                                     ),
                                   ),
+                          ),
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            visuals.page.withValues(
+                                              alpha: 0.80,
+                                            ),
+                                            visuals.page.withValues(
+                                              alpha: 0.42,
+                                            ),
+                                            visuals.page.withValues(alpha: 0.0),
+                                          ],
+                                          stops: const [0.0, 0.60, 1.0],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        horizontalPad,
+                                        r.y(12),
+                                        horizontalPad,
+                                        0,
+                                      ),
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: _BackButton(
+                                          r: r,
+                                          onPressed: widget.onBack,
+                                        ),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        horizontalPad,
+                                        r.y(22),
+                                        horizontalPad,
+                                        _showSearch ? r.y(10) : r.y(16),
+                                      ),
+                                      child: _EventFilters(
+                                        r: r,
+                                        searchOpen: _showSearch,
+                                        nearbyOnly: _nearbyOnly,
+                                        selectedKind: _selectedKind,
+                                        selectedDate: _selectedDate,
+                                        onToggleSearch: () => setState(() {
+                                          _showSearch = !_showSearch;
+                                          if (!_showSearch) _query = '';
+                                        }),
+                                        onToggleNearby: () => setState(
+                                          () => _nearbyOnly = !_nearbyOnly,
+                                        ),
+                                        onSelectKind: (kind) => setState(() {
+                                          _selectedKind = kind;
+                                          _expandedIndex = null;
+                                        }),
+                                        onSelectDate: (date) => setState(() {
+                                          _selectedDate = date;
+                                          _expandedIndex = null;
+                                        }),
+                                      ),
+                                    ),
+                                    AnimatedSize(
+                                      duration: const Duration(
+                                        milliseconds: 220,
+                                      ),
+                                      curve: Curves.easeOutCubic,
+                                      child: _showSearch
+                                          ? Padding(
+                                              padding: EdgeInsets.fromLTRB(
+                                                horizontalPad,
+                                                0,
+                                                horizontalPad,
+                                                r.y(14),
+                                              ),
+                                              child: TextField(
+                                                onChanged: (v) =>
+                                                    setState(() => _query = v),
+                                                style: TextStyle(
+                                                  color: visuals.heading,
+                                                ),
+                                                decoration: InputDecoration(
+                                                  hintText:
+                                                      'Поиск мероприятий…',
+                                                  prefixIcon: const Icon(
+                                                    Icons.search,
+                                                  ),
+                                                  isDense: true,
+                                                  border: OutlineInputBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          r.s(14),
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
@@ -278,7 +335,11 @@ class _BackButton extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(Icons.chevron_left, size: r.s(24), color: visuals.heading),
+          child: Icon(
+            Icons.chevron_left,
+            size: r.s(24),
+            color: visuals.heading,
+          ),
         ),
       ),
     );
@@ -438,7 +499,7 @@ class _FilterIcon extends StatelessWidget {
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(15)),
         fillColor: fillColor,
-        frostBlur: 0,
+        frostBlur: 5.0,
         refraction: false,
         child: Center(
           child: SvgPicture.asset(
@@ -483,7 +544,7 @@ class _FilterPill extends StatelessWidget {
       child: LiquidGlass(
         borderRadius: BorderRadius.circular(r.s(10)),
         fillColor: fillColor,
-        frostBlur: 0,
+        frostBlur: 5.0,
         refraction: false,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: r.x(10)),

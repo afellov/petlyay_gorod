@@ -1369,9 +1369,9 @@ class _EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PressScale(
       onTap: onTap,
+      pressedScale: 0.97,
       child: SizedBox(
         width: width,
         height: r.s(200),

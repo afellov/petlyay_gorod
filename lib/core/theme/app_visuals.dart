@@ -58,147 +58,171 @@ class AppPageBackground extends StatelessWidget {
               final bottomTileH = 478.0 * bottomScale;
               final bottomTiles = math.max(1, (width / bottomTileW).ceil());
 
-              return Opacity(
-                opacity: visuals.dark ? 0.44 : AppVisuals.backgroundOpacity,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      height: topTileH,
-                      child: ClipRect(
-                        child: OverflowBox(
-                          maxWidth: double.infinity,
-                          child: Opacity(
-                            opacity: visuals.dark ? 0.55 : 0.70,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (var i = 0; i < topTiles; i++)
-                                  Transform.flip(
-                                    flipX: i.isOdd,
-                                    child: SizedBox(
-                                      width: topTileW,
-                                      height: topTileH,
-                                      child: Image.asset(
-                                        AppAssets.bgGrungeTop,
-                                        fit: BoxFit.contain,
-                                      ),
-                                    ),
+              final baseAlpha = visuals.dark
+                  ? 0.44
+                  : AppVisuals.backgroundOpacity;
+              final grungeAlpha = baseAlpha * (visuals.dark ? 0.55 : 0.70);
+              final baseOpacity = AlwaysStoppedAnimation<double>(baseAlpha);
+              final grungeOpacity = AlwaysStoppedAnimation<double>(grungeAlpha);
+
+              // Apply opacity directly on each Image shader to avoid nested
+              // Opacity saveLayer() GPU stalls during theme/tab transitions.
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: topTileH,
+                    child: ClipRect(
+                      child: OverflowBox(
+                        maxWidth: double.infinity,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < topTiles; i++)
+                              Transform.flip(
+                                flipX: i.isOdd,
+                                child: SizedBox(
+                                  width: topTileW,
+                                  height: topTileH,
+                                  child: Image.asset(
+                                    AppAssets.bgGrungeTop,
+                                    fit: BoxFit.contain,
+                                    opacity: grungeOpacity,
+                                    cacheWidth: 512,
+                                    gaplessPlayback: true,
                                   ),
-                              ],
-                            ),
-                          ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: bottomTileH,
-                      child: ClipRect(
-                        child: OverflowBox(
-                          maxWidth: double.infinity,
-                          child: Opacity(
-                            opacity: visuals.dark ? 0.55 : 0.70,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (var i = 0; i < bottomTiles; i++)
-                                  Transform.flip(
-                                    flipX: i.isOdd,
-                                    child: SizedBox(
-                                      width: bottomTileW,
-                                      height: bottomTileH,
-                                      child: Image.asset(
-                                        AppAssets.bgGrungeBottom,
-                                        fit: BoxFit.contain,
-                                      ),
-                                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: bottomTileH,
+                    child: ClipRect(
+                      child: OverflowBox(
+                        maxWidth: double.infinity,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (var i = 0; i < bottomTiles; i++)
+                              Transform.flip(
+                                flipX: i.isOdd,
+                                child: SizedBox(
+                                  width: bottomTileW,
+                                  height: bottomTileH,
+                                  child: Image.asset(
+                                    AppAssets.bgGrungeBottom,
+                                    fit: BoxFit.contain,
+                                    opacity: grungeOpacity,
+                                    cacheWidth: 512,
+                                    gaplessPlayback: true,
                                   ),
-                              ],
-                            ),
-                          ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
-                    Positioned(
-                      left: 0,
-                      top: ((height - 486 * edgeScale) * 0.28).clamp(
-                        0.0,
-                        height,
-                      ),
-                      width: 98 * edgeScale,
-                      height: 486 * edgeScale,
-                      child: Image.asset(
-                        AppAssets.bgSplatterLeft,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.centerLeft,
-                      ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    top: ((height - 486 * edgeScale) * 0.28).clamp(
+                      0.0,
+                      height,
                     ),
-                    Positioned(
-                      right: 0,
-                      top: ((height - 486 * edgeScale) * 0.72).clamp(
-                        0.0,
-                        height,
-                      ),
-                      width: 99 * edgeScale,
-                      height: 486 * edgeScale,
-                      child: Image.asset(
-                        AppAssets.bgSplatterRight,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.centerRight,
-                      ),
+                    width: 98 * edgeScale,
+                    height: 486 * edgeScale,
+                    child: Image.asset(
+                      AppAssets.bgSplatterLeft,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.centerLeft,
+                      opacity: baseOpacity,
+                      cacheWidth: 256,
+                      gaplessPlayback: true,
                     ),
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      width: 267 * edgeScale,
-                      height: 164 * edgeScale,
-                      child: Image.asset(
-                        AppAssets.bgGridTopLeft,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.topLeft,
-                      ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    top: ((height - 486 * edgeScale) * 0.72).clamp(
+                      0.0,
+                      height,
                     ),
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      width: 192 * edgeScale,
-                      height: 344 * edgeScale,
-                      child: Image.asset(
-                        AppAssets.bgHalftoneTopRight,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.topRight,
-                      ),
+                    width: 99 * edgeScale,
+                    height: 486 * edgeScale,
+                    child: Image.asset(
+                      AppAssets.bgSplatterRight,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.centerRight,
+                      opacity: baseOpacity,
+                      cacheWidth: 256,
+                      gaplessPlayback: true,
                     ),
-                    Positioned(
-                      left: 0,
-                      bottom: 0,
-                      width: 203 * edgeScale,
-                      height: 329 * edgeScale,
-                      child: Image.asset(
-                        AppAssets.bgHalftoneBottomLeft,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomLeft,
-                      ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    width: 267 * edgeScale,
+                    height: 164 * edgeScale,
+                    child: Image.asset(
+                      AppAssets.bgGridTopLeft,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.topLeft,
+                      opacity: baseOpacity,
+                      cacheWidth: 384,
+                      gaplessPlayback: true,
                     ),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      width: 258 * edgeScale,
-                      height: 189 * edgeScale,
-                      child: Image.asset(
-                        AppAssets.bgGridBottomRight,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomRight,
-                      ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    width: 192 * edgeScale,
+                    height: 344 * edgeScale,
+                    child: Image.asset(
+                      AppAssets.bgHalftoneTopRight,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.topRight,
+                      opacity: baseOpacity,
+                      cacheWidth: 320,
+                      gaplessPlayback: true,
                     ),
-                  ],
-                ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    bottom: 0,
+                    width: 203 * edgeScale,
+                    height: 329 * edgeScale,
+                    child: Image.asset(
+                      AppAssets.bgHalftoneBottomLeft,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomLeft,
+                      opacity: baseOpacity,
+                      cacheWidth: 320,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    width: 258 * edgeScale,
+                    height: 189 * edgeScale,
+                    child: Image.asset(
+                      AppAssets.bgGridBottomRight,
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomRight,
+                      opacity: baseOpacity,
+                      cacheWidth: 384,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                ],
               );
             },
           ),
