@@ -24,7 +24,16 @@ class AppVisuals {
   Color get muted => dark ? const Color(0xFFDBD6D9) : const Color(0xFF525252);
   Color get pill => dark ? const Color(0xFF371727) : const Color(0xFFF7D6E3);
   Color get reward => dark ? const Color(0xFF462134) : const Color(0xFFF7D6E3);
-  Color get shadow => Colors.black.withValues(alpha: dark ? .35 : .25);
+  Color get shadow =>
+      (dark ? Colors.white : Colors.black).withValues(alpha: .25);
+  List<BoxShadow> get cardShadow => [
+        BoxShadow(
+          color: shadow,
+          offset: Offset.zero,
+          blurRadius: 4,
+          spreadRadius: 0,
+        ),
+      ];
   String get background =>
       dark ? AppAssets.backgroundDark : AppAssets.backgroundLight;
 }

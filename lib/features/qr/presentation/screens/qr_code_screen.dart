@@ -1,17 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
+
+const _pink = Color(0xFFDC3978);
 
 class QrCodeScreen extends StatelessWidget {
-  const QrCodeScreen({super.key, this.code = '5482'});
+  const QrCodeScreen({
+    super.key,
+    required this.onBack,
+    this.code = '5482',
+  });
 
+  final VoidCallback onBack;
   final String code;
 
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
-    final isDark = visuals.dark;
+    final r = AppResponsive(context);
+    final sidePad = r.screenWidth <= 500 ? r.x(16) : 16.0;
 
     return Scaffold(
       backgroundColor: visuals.page,
@@ -26,40 +37,154 @@ class QrCodeScreen extends StatelessWidget {
                   top: false,
                   bottom: false,
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Material(
-                            color: isDark
-                                ? const Color(0xFF2D2530)
-                                : Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            elevation: isDark ? 0 : 2,
-                            child: InkWell(
-                              onTap: () => Navigator.of(context).maybePop(),
-                              borderRadius: BorderRadius.circular(6),
-                              child: SizedBox(
-                                width: 32,
-                                height: 32,
-                                child: Icon(
-                                  Icons.arrow_back_ios_new_rounded,
-                                  size: 20,
-                                  color: visuals.heading,
+                    padding: EdgeInsets.fromLTRB(
+                      sidePad,
+                      r.y(12),
+                      sidePad,
+                      BottomNavClearance.of(context) + r.y(18),
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 520),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: PressScale(
+                                onTap: onBack,
+                                pressedScale: 0.92,
+                                child: Container(
+                                  width: r.s(32),
+                                  height: r.s(32),
+                                  decoration: BoxDecoration(
+                                    color: visuals.card,
+                                    borderRadius: BorderRadius.circular(r.s(6)),
+                                    boxShadow: visuals.cardShadow,
+                                  ),
+                                  child: Icon(
+                                    Icons.chevron_left,
+                                    size: r.s(22),
+                                    color: visuals.heading,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                            SizedBox(height: r.y(14)),
+                            _InfoCard(
+                              r: r,
+                              icon: Icons.percent_rounded,
+                              title: 'Покажите QR-код партнёру,\nчтобы получить скидку',
+                              body:
+                                  'Если сканирование недоступно, партнёр может ввести код вручную.',
+                            ),
+                            SizedBox(height: r.y(22)),
+                            Center(
+                              child: Container(
+                                width: r.x(296),
+                                padding: EdgeInsets.fromLTRB(
+                                  r.x(18),
+                                  r.y(18),
+                                  r.x(18),
+                                  r.y(18),
+                                ),
+                                decoration: BoxDecoration(
+                                  color: visuals.card,
+                                  borderRadius: BorderRadius.circular(r.s(24)),
+                                  boxShadow: visuals.cardShadow,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Container(
+                                      width: r.s(240),
+                                      height: r.s(240),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(
+                                          r.s(12),
+                                        ),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.qr_code_2_rounded,
+                                        size: r.s(210),
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                    SizedBox(height: r.y(16)),
+                                    PressScale(
+                                      onTap: () {
+                                        Clipboard.setData(
+                                          ClipboardData(text: code),
+                                        );
+                                        GlassToast.show(
+                                          context,
+                                          message: 'Код $code скопирован',
+                                          icon: Icons.copy_rounded,
+                                        );
+                                      },
+                                      pressedScale: 0.96,
+                                      child: Container(
+                                        padding: EdgeInsets.fromLTRB(
+                                          r.x(16),
+                                          r.y(6),
+                                          r.x(8),
+                                          r.y(6),
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: visuals.pill,
+                                          borderRadius: BorderRadius.circular(
+                                            r.s(50),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'Код: $code',
+                                              style: TextStyle(
+                                                fontFamily: 'Arial',
+                                                fontSize: r.f(16),
+                                                fontWeight: FontWeight.w700,
+                                                color: _pink,
+                                              ),
+                                            ),
+                                            SizedBox(width: r.x(10)),
+                                            Container(
+                                              width: r.s(28),
+                                              height: r.s(28),
+                                              decoration: BoxDecoration(
+                                                color: visuals.card,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                Icons.copy_rounded,
+                                                size: r.s(15),
+                                                color: _pink,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: r.y(22)),
+                            _InfoCard(
+                              r: r,
+                              icon: Icons.help_outline_rounded,
+                              title: 'Как использовать?',
+                              body:
+                                  '1. Откройте этот экран у партнёра при оформлении покупки.\n'
+                                  '2. Партнер сканирует QR-код.\n'
+                                  '3. Если сканирование недоступно - партнер может ввести код вручную.',
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 14),
-                        _PartnerBanner(visuals: visuals),
-                        const SizedBox(height: 16),
-                        _QrCard(visuals: visuals, code: code),
-                        const SizedBox(height: 16),
-                        _HowToUseCard(visuals: visuals),
-                      ],
+                      ),
                     ),
                   ),
                 ),
@@ -72,68 +197,62 @@ class QrCodeScreen extends StatelessWidget {
   }
 }
 
-class _PartnerBanner extends StatelessWidget {
-  const _PartnerBanner({required this.visuals});
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({
+    required this.r,
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
 
-  final AppVisuals visuals;
+  final AppResponsive r;
+  final IconData icon;
+  final String title;
+  final String body;
 
   @override
   Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      padding: EdgeInsets.all(r.s(16)),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            visuals.pill,
-            visuals.pill.withValues(alpha: 0.45),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppVisuals.accent.withValues(alpha: 0.45),
-          width: 1.2,
-        ),
+        color: visuals.card,
+        borderRadius: BorderRadius.circular(r.s(16)),
+        boxShadow: visuals.cardShadow,
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const _QrBadge(size: 46),
-          const SizedBox(width: 12),
+          Container(
+            width: r.s(46),
+            height: r.s(46),
+            decoration: BoxDecoration(
+              color: visuals.pill,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: r.s(26), color: _pink),
+          ),
+          SizedBox(width: r.x(14)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Покажите QR-код партнёру,',
+                  title,
                   style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Arial',
+                    fontSize: r.f(14),
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
                     color: visuals.heading,
                   ),
                 ),
-                Text.rich(
-                  TextSpan(
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: visuals.heading,
-                    ),
-                    children: const [
-                      TextSpan(text: 'чтобы получить '),
-                      TextSpan(
-                        text: 'скидку',
-                        style: TextStyle(color: AppVisuals.accent),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
+                SizedBox(height: r.y(6)),
                 Text(
-                  'Если сканирование недоступно, партнёр может ввести код вручную.',
+                  body,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontFamily: 'Arial',
+                    fontSize: r.f(11),
                     height: 1.35,
                     color: visuals.muted,
                   ),
@@ -142,192 +261,6 @@ class _PartnerBanner extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _QrCard extends StatelessWidget {
-  const _QrCard({required this.visuals, required this.code});
-
-  final AppVisuals visuals;
-  final String code;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        color: visuals.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppVisuals.accent.withValues(alpha: 0.55),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppVisuals.accent.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              padding: const EdgeInsets.all(18),
-              child: const FittedBox(
-                fit: BoxFit.contain,
-                child: Icon(
-                  Icons.qr_code_2_rounded,
-                  size: 220,
-                  color: Color(0xFF111111),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: code));
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Код $code скопирован')),
-              );
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Код: ',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: visuals.accentText,
-                    ),
-                  ),
-                  Text(
-                    code,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: visuals.accentText,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.copy_rounded, size: 16, color: visuals.accentText),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HowToUseCard extends StatelessWidget {
-  const _HowToUseCard({required this.visuals});
-
-  final AppVisuals visuals;
-
-  static const List<String> _steps = [
-    '1. Откройте этот экран у партнёра при оформлении покупки.',
-    '2. Партнёр сканирует QR-код.',
-    '3. Если сканирование недоступно — партнёр может ввести код вручную.',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: visuals.pill.withValues(alpha: visuals.dark ? 0.55 : 0.85),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _QrBadge(size: 44),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Как использовать?',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                    color: visuals.heading,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                for (final step in _steps)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      step,
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.35,
-                        color: visuals.body,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QrBadge extends StatelessWidget {
-  const _QrBadge({required this.size});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: -0.08,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppVisuals.accent,
-              AppVisuals.accent.withValues(alpha: 0.70),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(size * 0.26),
-          boxShadow: [
-            BoxShadow(
-              color: AppVisuals.accent.withValues(alpha: 0.35),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Icon(
-          Icons.qr_code_2_rounded,
-          size: size * 0.6,
-          color: Colors.white,
-        ),
       ),
     );
   }
