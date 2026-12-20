@@ -24,9 +24,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // Созданы контроллеры для полей ввода
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _emailError = false;
+  bool _passwordError = false;
 
   // Убиваем контроллеры, когда уходим с экрана
   @override
@@ -58,7 +59,16 @@ class _LoginScreenState extends State<LoginScreen> {
           }
 
           if (state is AuthFailure) {
-            showPinkAlert(context, message: state.message);
+            setState(() {
+              _emailError = true;
+              _passwordError = true;
+            });
+            showPinkAlert(
+              context,
+              message: state.message.isNotEmpty
+                  ? state.message
+                  : 'Неправильно указан Логин или Пароль',
+            );
           }
         },
         child: Stack(
@@ -75,60 +85,81 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
 
             SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 24),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: hPad),
-                      child: Column(
-                        children: [
-                          SizedBox(height: compact ? 32 : 70),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: hPad),
+                          child: Column(
+                            children: [
+                              SizedBox(height: compact ? 32 : 70),
 
-                          const AuthTitle(
-                            pinkText: 'гуляй',
-                            blackText: 'Город',
-                            fontSize: 43,
-                          ),
+                              const AuthTitle(
+                                pinkText: 'гуляй',
+                                blackText: 'Город',
+                                fontSize: 43,
+                              ),
 
-                          SizedBox(height: compact ? 20 : 36),
+                              SizedBox(height: compact ? 20 : 36),
 
-                          Text(
-                            "С ВОЗВРАЩЕНИЕМ!",
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'UNCAGE',
-                              fontSize: compact ? 21 : 25,
-                              fontWeight: FontWeight.w700,
-                              color: visuals.heading,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            "Войдите в свой аккаунт",
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'Arial',
-                              fontSize: 16,
-                              color: visuals.body,
-                            ),
-                          ),
+                              Text(
+                                "С ВОЗВРАЩЕНИЕМ!",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'UNCAGE',
+                                  fontSize: compact ? 21 : 25,
+                                  fontWeight: FontWeight.w700,
+                                  color: visuals.heading,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                "Войдите в свой аккаунт",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Arial',
+                                  fontSize: 16,
+                                  color: visuals.body,
+                                ),
+                              ),
 
-                          SizedBox(height: compact ? 22 : 34),
+                              SizedBox(height: compact ? 22 : 34),
 
-                          CustomTextField(
-                            hint: "Email или телефон",
-                            icon: Icons.email_outlined,
-                            controller: _emailController,
-                          ),
+                              CustomTextField(
+                                hint: "Email или телефон",
+                                icon: Icons.email_outlined,
+                                controller: _emailController,
+                                hasError: _emailError,
+                                onChanged: (_) {
+                                  if (_emailError || _passwordError) {
+                                    setState(() {
+                                      _emailError = false;
+                                      _passwordError = false;
+                                    });
+                                  }
+                                },
+                              ),
 
-                          const SizedBox(height: 18),
+                              const SizedBox(height: 18),
 
-                          PasswordTextField(
-                            hint: "Пароль",
-                            prefixIcon: Icons.lock_outline,
-                            controller: _passwordController,
-                          ),
+                              PasswordTextField(
+                                hint: "Пароль",
+                                prefixIcon: Icons.lock_outline,
+                                controller: _passwordController,
+                                hasError: _passwordError,
+                                onChanged: (_) {
+                                  if (_emailError || _passwordError) {
+                                    setState(() {
+                                      _emailError = false;
+                                      _passwordError = false;
+                                    });
+                                  }
+                                },
+                              ),
 
                           const SizedBox(height: 11),
 
@@ -181,10 +212,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                   if (email.isEmpty ||
                                       password.trim().isEmpty) {
+                                    setState(() {
+                                      _emailError = email.isEmpty;
+                                      _passwordError = password.trim().isEmpty;
+                                    });
                                     showPinkAlert(
                                       context,
                                       message:
-                                          "Пожалуйста, заполните все поля!",
+                                          "Неправильно указан Логин или Пароль",
                                     );
                                     return;
                                   }
@@ -273,6 +308,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ],
+                ),
+              ),
                 ),
               ),
             ),

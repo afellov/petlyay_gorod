@@ -20,14 +20,14 @@ class OnboardingPageSecond extends StatelessWidget {
           child: SizedBox(
             height: r.y(205),
             width: r.x(231),
-            child: Opacity(
-              opacity: isDark ? 0.75 : 1.0,
-              child: Image.asset(
-                'assets/images/onboarding/halftone_bg.png',
-                fit: BoxFit.contain,
-                color: isDark ? const Color(0xFFDC3978) : null,
-                colorBlendMode: isDark ? BlendMode.srcIn : null,
-              ),
+            child: Image.asset(
+              'assets/images/onboarding/halftone_bg.png',
+              fit: BoxFit.contain,
+              opacity: AlwaysStoppedAnimation<double>(isDark ? 0.75 : 1.0),
+              cacheWidth: 640,
+              gaplessPlayback: true,
+              color: isDark ? const Color(0xFFDC3978) : null,
+              colorBlendMode: isDark ? BlendMode.srcIn : null,
             ),
           ),
         ),
@@ -35,12 +35,12 @@ class OnboardingPageSecond extends StatelessWidget {
           left: 0,
           right: 0,
           top: r.y(55),
-          child: Opacity(
-            opacity: isDark ? 0.90 : 0.30,
-            child: Image.asset(
-              'assets/images/onboarding/halftone_bg2.png',
-              fit: BoxFit.cover,
-            ),
+          child: Image.asset(
+            'assets/images/onboarding/halftone_bg2.png',
+            fit: BoxFit.cover,
+            opacity: AlwaysStoppedAnimation<double>(isDark ? 0.90 : 0.30),
+            cacheWidth: 800,
+            gaplessPlayback: true,
           ),
         ),
         SafeArea(

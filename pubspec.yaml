@@ -80,12 +80,21 @@ flutter:
     - assets/images/auth/
     - assets/images/home/
     - assets/images/tasks/
+    - assets/images/shop/
+    - assets/images/profile/
+    - assets/images/rating/
+    - assets/images/qr/
+    - assets/images/ui/
     - assets/images/navigation/
     - assets/images/backgrounds/light/
     - assets/images/backgrounds/dark/
     - assets/images/backgrounds/elements/
+    - assets/images/evraz/
     - assets/vectors/
     - assets/vectors/ui/
+    - assets/vectors/profile/
+    - assets/vectors/qr/
+    - assets/vectors/evraz/
     - assets/videos/
 
   fonts:

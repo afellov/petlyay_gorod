@@ -42,6 +42,11 @@ class LiquidGlass extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.08)
         : Colors.black.withValues(alpha: 0.06);
 
+    final effectiveBlur = frostBlur > 0
+        ? (frostBlur * 0.28).clamp(1.6, 3.6)
+        : 0.0;
+    final backdropKey = BackdropGroup.of(context)?.backdropKey;
+
     return CustomPaint(
       foregroundPainter: boxShadow != null && boxShadow!.isNotEmpty
           ? _OuterShadowPainter(
@@ -54,14 +59,15 @@ class LiquidGlass extends StatelessWidget {
         child: Stack(
           fit: StackFit.passthrough,
           children: [
-            if (frostBlur > 0)
+            if (effectiveBlur > 0)
               Positioned.fill(
                 child: RepaintBoundary(
                   child: BackdropFilter(
                     filter: ImageFilter.blur(
-                      sigmaX: frostBlur,
-                      sigmaY: frostBlur,
+                      sigmaX: effectiveBlur,
+                      sigmaY: effectiveBlur,
                     ),
+                    backdropGroupKey: backdropKey,
                     child: const ColoredBox(color: Colors.transparent),
                   ),
                 ),
@@ -107,20 +113,12 @@ class _OuterShadowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rrect = borderRadius.toRRect(rect);
-    final cutout = Path.combine(
-      PathOperation.difference,
-      Path()..addRect(rect.inflate(40)),
-      Path()..addRRect(rrect),
-    );
-    canvas.save();
-    canvas.clipPath(cutout);
     for (final s in shadows) {
       final paint = Paint()
         ..color = s.color
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, s.blurSigma);
+        ..maskFilter = MaskFilter.blur(BlurStyle.outer, s.blurSigma);
       canvas.drawRRect(rrect.shift(s.offset).inflate(s.spreadRadius), paint);
     }
-    canvas.restore();
   }
 
   @override

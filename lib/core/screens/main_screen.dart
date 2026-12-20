@@ -1,14 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:walk_city/core/theme/app_assets.dart';
+import 'package:walk_city/core/widgets/custom_app_bar.dart';
 import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
 import 'package:walk_city/core/widgets/route_intro_overlay.dart';
 import 'package:walk_city/core/widgets/smooth_motion.dart';
+import 'package:walk_city/features/evraz/presentation/widgets/evraz_widgets.dart';
 import 'package:walk_city/features/home/presentation/screens/home_screen.dart';
 import 'package:walk_city/features/map/presentation/screens/map_screen.dart';
+import 'package:walk_city/features/profile/presentation/screens/favorites_gallery_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/profile_screen.dart';
+import 'package:walk_city/features/profile/presentation/screens/support_chat_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/rating_screen.dart';
 import 'package:walk_city/features/profile/presentation/screens/profile_edit_screen.dart';
+import 'package:walk_city/features/auth/presentation/screens/change_password_screen.dart';
+import 'package:walk_city/features/qr/presentation/screens/qr_code_screen.dart';
 import 'package:walk_city/features/auth/presentation/screens/login_screen.dart';
 import 'package:walk_city/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:walk_city/features/events/presentation/screens/events_screen.dart';
@@ -29,9 +36,21 @@ class _MainScreenState extends State<MainScreen> {
   bool _showRating = false;
   bool _showComments = false;
   bool _showProfileData = false;
+  bool _showChangePassword = false;
+  bool _showQr = false;
+  bool _showFavorites = false;
+  bool _showSupport = false;
   bool _showRouteIntro = false;
+  bool _showEvrazSplash = false;
   bool _didPreloadRouteIntro = false;
   final ValueNotifier<bool> _mapReadyNotifier = ValueNotifier(false);
+  final ValueNotifier<int> _evrazLaunchNotifier = ValueNotifier<int>(0);
+
+  static final Map<Key, int> _overlayDepths = <Key, int>{
+    const ValueKey('overlay_none'): 0,
+    const ValueKey('overlay_profile_data'): 1,
+    const ValueKey('overlay_change_password'): 2,
+  };
 
   @override
   void didChangeDependencies() {
@@ -41,19 +60,56 @@ class _MainScreenState extends State<MainScreen> {
       final bindingName = WidgetsBinding.instance.runtimeType.toString();
       if (!bindingName.contains('Test')) {
         unawaited(RouteIntroOverlay.preload(context).then((_) {}, onError: (_) {}));
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            unawaited(_warmImageCache());
+          }
+        });
       }
+    }
+  }
+
+  Future<void> _warmImageCache() async {
+    final warmup = <({String asset, int width})>[
+      (asset: AppAssets.legendFortress, width: 960),
+      (asset: AppAssets.evrazRouteBanner, width: 960),
+      (asset: AppAssets.evrazTaskThumb, width: 480),
+      (asset: AppAssets.profilePodiumDark, width: 640),
+      (asset: AppAssets.profilePodiumLight, width: 640),
+      (asset: AppAssets.profileAvatarGlowOuter, width: 720),
+      (asset: AppAssets.profileAvatarSample, width: 420),
+      (asset: AppAssets.profileAvatarSample, width: 160),
+      (asset: AppAssets.ratingRow5, width: 160),
+      (asset: AppAssets.shopSurfCoffee, width: 540),
+      (asset: AppAssets.shopBardak, width: 540),
+      (asset: AppAssets.shopHoodie, width: 540),
+      (asset: AppAssets.shopTshirt, width: 540),
+    ];
+    for (final entry in warmup) {
+      if (!mounted) return;
+      await precacheImage(
+        ResizeImage.resizeIfNeeded(entry.width, null, AssetImage(entry.asset)),
+        context,
+      ).then((_) {}, onError: (_) {});
+      await Future<void>.delayed(const Duration(milliseconds: 16));
     }
   }
 
   @override
   void dispose() {
     _mapReadyNotifier.dispose();
+    _evrazLaunchNotifier.dispose();
     super.dispose();
   }
 
   void _openMapWithIntro() {
-    if (_showRouteIntro) return;
+    if (_showRouteIntro || _showEvrazSplash) return;
     setState(() => _showRouteIntro = true);
+  }
+
+  void _openEvrazRouteWithSplash() {
+    if (_showEvrazSplash || _showRouteIntro) return;
+    setState(() => _showEvrazSplash = true);
   }
 
   void _switchToMapTab() {
@@ -64,16 +120,41 @@ class _MainScreenState extends State<MainScreen> {
       _showRating = false;
       _showComments = false;
       _showProfileData = false;
+      _showChangePassword = false;
+      _showQr = false;
+      _showFavorites = false;
+      _showSupport = false;
       _currentIndex = 2;
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLandscape = CustomBottomNavBar.isLandscapeDock(context);
     final navClearance = CustomBottomNavBar.clearanceHeight(
       context,
       MediaQuery.paddingOf(context).bottom,
     );
+    final sideRailClearance = CustomBottomNavBar.sideRailWidth(context);
+    final appBarH = CustomAppBar.heightFor(context);
+    final navWidget = CustomBottomNavBar(
+      currentIndex: _currentIndex,
+      onTap: (index) {
+        setState(() {
+          _currentIndex = index;
+          _showEvents = false;
+          _initialEventIndex = null;
+          _showRating = false;
+          _showComments = false;
+          _showProfileData = false;
+          _showChangePassword = false;
+          _showQr = false;
+          _showFavorites = false;
+          _showSupport = false;
+        });
+      },
+    );
+
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -84,11 +165,23 @@ class _MainScreenState extends State<MainScreen> {
               !_showEvents &&
               !_showRating &&
               !_showComments &&
-              !_showProfileData,
+              !_showProfileData &&
+              !_showChangePassword &&
+              !_showQr &&
+              !_showFavorites &&
+              !_showSupport,
           onPopInvokedWithResult: (didPop, _) {
             if (_showRouteIntro) return;
-            if (!didPop && _showProfileData) {
+            if (!didPop && _showChangePassword) {
+              setState(() => _showChangePassword = false);
+            } else if (!didPop && _showProfileData) {
               setState(() => _showProfileData = false);
+            } else if (!didPop && _showQr) {
+              setState(() => _showQr = false);
+            } else if (!didPop && _showFavorites) {
+              setState(() => _showFavorites = false);
+            } else if (!didPop && _showSupport) {
+              setState(() => _showSupport = false);
             } else if (!didPop && _showComments) {
               setState(() => _showComments = false);
             } else if (!didPop && _showRating) {
@@ -104,14 +197,28 @@ class _MainScreenState extends State<MainScreen> {
           },
           child: Scaffold(
         extendBody: true,
-        body: BottomNavClearance(
-          pillTopFromBottom: navClearance,
+        body: ValueListenableBuilder<bool>(
+          valueListenable: CustomBottomNavBar.dockOnRightNotifier,
+          builder: (context, dockOnRight, child) => BottomNavClearance(
+            pillTopFromBottom: navClearance,
+            leftRailClearance: isLandscape && !dockOnRight
+                ? sideRailClearance
+                : 0.0,
+            rightRailClearance: isLandscape && dockOnRight
+                ? sideRailClearance
+                : 0.0,
+            child: child!,
+          ),
           child: Stack(
             fit: StackFit.expand,
             children: [
               TickerMode(
                 enabled:
                     !_showProfileData &&
+                    !_showChangePassword &&
+                    !_showQr &&
+                    !_showFavorites &&
+                    !_showSupport &&
                     !_showComments &&
                     !_showRating &&
                     !_showEvents,
@@ -132,12 +239,18 @@ class _MainScreenState extends State<MainScreen> {
                     ),
                     TasksScreen(
                       onOpenMap: _openMapWithIntro,
+                      onOpenEvraz: _openEvrazRouteWithSplash,
                       onOpenShop: () => setState(() => _currentIndex = 3),
                     ),
                     MapScreen(
+                      evrazLaunchTrigger: _evrazLaunchNotifier,
                       active:
                           _currentIndex == 2 &&
                           !_showProfileData &&
+                          !_showChangePassword &&
+                          !_showQr &&
+                          !_showFavorites &&
+                          !_showSupport &&
                           !_showComments &&
                           !_showRating &&
                           !_showEvents,
@@ -150,15 +263,28 @@ class _MainScreenState extends State<MainScreen> {
                       onShowRating: () => setState(() => _showRating = true),
                       onEditData: () =>
                           setState(() => _showProfileData = true),
+                      onShowQr: () => setState(() => _showQr = true),
+                      onShowFavorites: () =>
+                          setState(() => _showFavorites = true),
+                      onSupport: () => setState(() => _showSupport = true),
                     ),
                   ],
                 ),
               ),
               FluidOverlaySwitcher(
-                child: _showProfileData
+                depths: _overlayDepths,
+                child: _showChangePassword
+                    ? ChangePasswordScreen(
+                        key: const ValueKey('overlay_change_password'),
+                        onBack: () =>
+                            setState(() => _showChangePassword = false),
+                      )
+                    : _showProfileData
                     ? ProfileEditScreen(
                         key: const ValueKey('overlay_profile_data'),
                         onBack: () => setState(() => _showProfileData = false),
+                        onChangePassword: () =>
+                            setState(() => _showChangePassword = true),
                         onLogout: () =>
                             Navigator.of(context, rootNavigator: true)
                                 .pushAndRemoveUntil(
@@ -172,6 +298,21 @@ class _MainScreenState extends State<MainScreen> {
                     ? CommentsScreen(
                         key: const ValueKey('overlay_comments'),
                         onBack: () => setState(() => _showComments = false),
+                      )
+                    : _showQr
+                    ? QrCodeScreen(
+                        key: const ValueKey('overlay_qr'),
+                        onBack: () => setState(() => _showQr = false),
+                      )
+                    : _showFavorites
+                    ? FavoritesGalleryScreen(
+                        key: const ValueKey('overlay_favorites'),
+                        onBack: () => setState(() => _showFavorites = false),
+                      )
+                    : _showSupport
+                    ? SupportScreen(
+                        key: const ValueKey('overlay_support'),
+                        onBack: () => setState(() => _showSupport = false),
                       )
                     : _showRating
                     ? RatingScreen(
@@ -190,22 +331,18 @@ class _MainScreenState extends State<MainScreen> {
                       )
                     : const SizedBox.shrink(key: ValueKey('overlay_none')),
               ),
+              if (isLandscape)
+                Positioned(
+                  top: appBarH,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: navWidget,
+                ),
             ],
           ),
         ),
-        bottomNavigationBar: CustomBottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-              _showEvents = false;
-              _initialEventIndex = null;
-              _showRating = false;
-              _showComments = false;
-              _showProfileData = false;
-            });
-          },
-        ),
+        bottomNavigationBar: isLandscape ? null : navWidget,
           ),
         ),
         if (_showRouteIntro)
@@ -215,6 +352,19 @@ class _MainScreenState extends State<MainScreen> {
             onFinished: () {
               if (mounted) {
                 setState(() => _showRouteIntro = false);
+              }
+            },
+          ),
+        if (_showEvrazSplash)
+          EvrazSplashOverlay(
+            isMapReady: _mapReadyNotifier,
+            onSwitchToMap: () {
+              _switchToMapTab();
+              _evrazLaunchNotifier.value++;
+            },
+            onFinished: () {
+              if (mounted) {
+                setState(() => _showEvrazSplash = false);
               }
             },
           ),

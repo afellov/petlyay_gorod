@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:walk_city/core/network/pb_client.dart';
 import 'package:walk_city/core/screens/main_screen.dart';
+import 'package:walk_city/core/state/app_progress_controller.dart';
 import 'package:walk_city/core/theme/app_theme.dart';
 import 'package:walk_city/core/theme/app_theme_controller.dart';
 import 'package:walk_city/core/widgets/app_intro_overlay.dart';
@@ -17,6 +18,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await PbClient.init();
   await AppThemeController.instance.load();
+  await AppProgressController.instance.init();
 
   final pb = PbClient.instance;
   if (!PbClient.previewWithoutServer && pb.authStore.isValid) {

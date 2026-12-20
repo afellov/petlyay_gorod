@@ -14,7 +14,7 @@ class AppVisuals {
   static const darkBase = Color(0xFF1F1A20);
   // Composite dark screen color matching Figma dark frames (#000000 + 40% #363039).
   static const darkPage = Color(0xFF151216);
-  static const backgroundOpacity = .62;
+  static const backgroundOpacity = .40;
 
   Color get accentText => dark ? const Color(0xFFFF8DB9) : accent;
   Color get page => dark ? darkPage : Colors.white;
@@ -68,7 +68,7 @@ class AppPageBackground extends StatelessWidget {
               final bottomTiles = math.max(1, (width / bottomTileW).ceil());
 
               final baseAlpha = visuals.dark
-                  ? 0.44
+                  ? 0.40
                   : AppVisuals.backgroundOpacity;
               final grungeAlpha = baseAlpha * (visuals.dark ? 0.55 : 0.70);
               final baseOpacity = AlwaysStoppedAnimation<double>(baseAlpha);
@@ -229,6 +229,28 @@ class AppPageBackground extends StatelessWidget {
                       opacity: baseOpacity,
                       cacheWidth: 384,
                       gaplessPlayback: true,
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 174 * edgeScale,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              visuals.page.withValues(alpha: 0.44),
+                              visuals.page.withValues(alpha: 0.16),
+                              visuals.page.withValues(alpha: 0.0),
+                            ],
+                            stops: const [0.0, 0.55, 1.0],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],

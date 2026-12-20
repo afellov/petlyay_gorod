@@ -24,38 +24,90 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   bool _isChecked = false;
+  String? _validationError;
+  bool _nameError = false;
+  bool _emailError = false;
+  bool _passwordError = false;
+  bool _confirmError = false;
 
-  // Созданы контроллеры для полей ввода
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _passwordConfirmController = TextEditingController();
 
-  // Убиваем контроллеры, когда уходим с экрана (как делали с PageController)
+  bool get _canSubmit =>
+      _isChecked &&
+      _nameController.text.trim().isNotEmpty &&
+      _emailController.text.trim().isNotEmpty &&
+      _passwordController.text.isNotEmpty &&
+      _passwordConfirmController.text.isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final ctrl in [
+      _nameController,
+      _emailController,
+      _passwordController,
+      _passwordConfirmController,
+    ]) {
+      ctrl.addListener(_onFieldEdited);
+    }
+  }
+
+  void _onFieldEdited() {
+    if (!mounted) return;
+    setState(() {
+      if (_nameError && _nameController.text.trim().isNotEmpty) {
+        _nameError = false;
+      }
+      if (_emailError && _emailController.text.trim().isNotEmpty) {
+        _emailError = false;
+      }
+      if (_passwordError && _passwordController.text.length >= 8) {
+        _passwordError = false;
+      }
+      if (_confirmError &&
+          _passwordConfirmController.text == _passwordController.text) {
+        _confirmError = false;
+      }
+      if (!_nameError && !_emailError && !_passwordError && !_confirmError) {
+        _validationError = null;
+      }
+    });
+  }
+
   @override
   void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    _passwordConfirmController.dispose();
+    for (final ctrl in [
+      _nameController,
+      _emailController,
+      _passwordController,
+      _passwordConfirmController,
+    ]) {
+      ctrl.removeListener(_onFieldEdited);
+      ctrl.dispose();
+    }
     super.dispose();
   }
 
   void _submitRegistration(BuildContext context) {
-    if (!_isChecked) {
-      showPinkAlert(context, message: 'Сначала примите условия соглашения.');
-      return;
-    }
-
     final name = _nameController.text.trim();
     final identity = _emailController.text.trim();
     final password = _passwordController.text;
     final confirmPassword = _passwordConfirmController.text;
+
     if (name.isEmpty ||
         identity.isEmpty ||
         password.isEmpty ||
         confirmPassword.isEmpty) {
-      showPinkAlert(context, message: 'Заполните все поля.');
+      setState(() {
+        _nameError = name.isEmpty;
+        _emailError = identity.isEmpty;
+        _passwordError = password.isEmpty;
+        _confirmError = confirmPassword.isEmpty;
+        _validationError = 'Заполните все поля';
+      });
       return;
     }
 
@@ -66,23 +118,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final phoneDigits = identity.replaceAll(RegExp(r'\D'), '');
     final isValidPhone = phoneDigits.length >= 10 && phoneDigits.length <= 15;
     if ((isEmail && !isValidEmail) || (!isEmail && !isValidPhone)) {
-      showPinkAlert(
-        context,
-        message: 'Введите корректный email или номер телефона.',
-      );
-      return;
-    }
-    if (password != confirmPassword) {
-      showPinkAlert(context, message: 'Пароли не совпадают.');
+      setState(() {
+        _emailError = true;
+        _validationError = 'Введите корректный email или номер телефона';
+      });
       return;
     }
     if (password.length < 8) {
-      showPinkAlert(
-        context,
-        message: 'Пароль должен содержать не менее 8 символов.',
-      );
+      setState(() {
+        _passwordError = true;
+        _validationError = 'Пароль должен содержать более 8 символов';
+      });
       return;
     }
+    if (password != confirmPassword) {
+      setState(() {
+        _confirmError = true;
+        _validationError = 'Пароли не совпадают';
+      });
+      return;
+    }
+    if (!_isChecked) {
+      setState(() {
+        _validationError = 'Сначала примите условия соглашения';
+      });
+      showPinkAlert(context, message: 'Сначала примите условия соглашения.');
+      return;
+    }
+
+    setState(() {
+      _nameError = false;
+      _emailError = false;
+      _passwordError = false;
+      _confirmError = false;
+      _validationError = null;
+    });
 
     context.read<AuthBloc>().add(
       RegisterEvent(name: name, email: identity, password: password),
@@ -126,56 +196,91 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
 
             SafeArea(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 24),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 27),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 24),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 22),
 
-                    const AuthTitle(
-                      pinkText: "",
-                      blackText: "создай аккаунт",
-                      isAllBlack: true,
-                      fontSize: 28,
-                    ),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 240),
+                          reverseDuration: const Duration(milliseconds: 180),
+                          switchInCurve: Cubic(0.05, 0.70, 0.10, 1.0),
+                          switchOutCurve: Cubic(0.30, 0.0, 0.80, 0.15),
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, -0.08),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: _validationError != null
+                              ? _RegisterErrorBanner(
+                                  key: ValueKey(_validationError),
+                                  message: _validationError!,
+                                )
+                              : Column(
+                                  key: const ValueKey('register_header'),
+                                  children: [
+                                    const AuthTitle(
+                                      pinkText: "",
+                                      blackText: "создай аккаунт",
+                                      isAllBlack: true,
+                                      fontSize: 28,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      "и начинай исследовать!",
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        color: visuals.body,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                        const SizedBox(height: 24),
 
-                    const SizedBox(height: 6),
+                        CustomTextField(
+                          hint: "Имя",
+                          icon: Icons.person_outline,
+                          controller: _nameController,
+                          hasError: _nameError,
+                        ),
 
-                    Text(
-                      "и начинай исследовать!",
-                      style: TextStyle(fontSize: 16, color: visuals.body),
-                    ),
-                    const SizedBox(height: 26),
+                        const SizedBox(height: 18),
 
-                    CustomTextField(
-                      hint: "Имя",
-                      icon: Icons.person_outline,
-                      controller: _nameController,
-                    ),
+                        CustomTextField(
+                          hint: "Email или телефон",
+                          icon: Icons.email_outlined,
+                          controller: _emailController,
+                          hasError: _emailError,
+                        ),
 
-                    const SizedBox(height: 18),
+                        const SizedBox(height: 18),
 
-                    CustomTextField(
-                      hint: "Email или телефон",
-                      icon: Icons.email_outlined,
-                      controller: _emailController,
-                    ),
+                        PasswordTextField(
+                          hint: "Пароль",
+                          prefixIcon: Icons.lock_outline,
+                          controller: _passwordController,
+                          hasError: _passwordError,
+                        ),
 
-                    const SizedBox(height: 18),
+                        const SizedBox(height: 18),
 
-                    PasswordTextField(
-                      hint: "Пароль",
-                      prefixIcon: Icons.lock_outline,
-                      controller: _passwordController,
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    PasswordTextField(
-                      hint: "Повторите пароль",
-                      prefixIcon: Icons.lock_outline,
-                      controller: _passwordConfirmController,
-                    ),
+                        PasswordTextField(
+                          hint: "Повторите пароль",
+                          prefixIcon: Icons.lock_outline,
+                          controller: _passwordConfirmController,
+                          hasError: _confirmError,
+                        ),
 
                     const SizedBox(height: 18),
 
@@ -187,7 +292,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               setState(() => _isChecked = newValue),
                         ),
 
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 14),
 
                         Expanded(
                           child: GestureDetector(
@@ -197,7 +302,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               TextSpan(
                                 style: TextStyle(
                                   color: visuals.muted,
-                                  fontSize: 14,
+                                  fontFamily: 'Arial',
+                                  fontSize: compact ? 15 : 17,
+                                  height: 1.15,
                                 ),
                                 children: [
                                   const TextSpan(
@@ -231,6 +338,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               height: 60,
                               fontSize: compact ? 15 : 17,
                               text: 'ЗАРЕГИСТРИРОВАТЬСЯ',
+                              softMuted: !_canSubmit,
                               onTap: () => _submitRegistration(context),
                             ),
                     ),
@@ -269,10 +377,92 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ],
                 ),
               ),
+                ),
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _RegisterErrorBanner extends StatelessWidget {
+  const _RegisterErrorBanner({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = AppVisuals.of(context).dark;
+    const pink = Color(0xFFDC3978);
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 70),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF4D2739) : const Color(0xFFF7D6E3),
+        borderRadius: BorderRadius.circular(50),
+        border: Border.all(color: pink, width: 2.0),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 32,
+            height: 32,
+            child: CustomPaint(
+              painter: _BannerWarningPainter(color: pink),
+            ),
+          ),
+          const SizedBox(width: 15),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontFamily: 'Arial',
+                fontSize: 18,
+                height: 1.12,
+                color: pink,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BannerWarningPainter extends CustomPainter {
+  const _BannerWarningPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawCircle(Offset(cx, cy), size.width * 0.44, stroke);
+
+    final fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final barRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(cx, cy - size.height * 0.10),
+        width: 2.8,
+        height: size.height * 0.36,
+      ),
+      const Radius.circular(1.4),
+    );
+    canvas.drawRRect(barRect, fill);
+    canvas.drawCircle(Offset(cx, cy + size.height * 0.21), 1.6, fill);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BannerWarningPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
