@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PB_VERSION="${POCKETBASE_VERSION:-0.43.3}"
+PB_VERSION="${POCKETBASE_VERSION:-0.40.6}"
 PB_DIR="$ROOT_DIR/.tools/pocketbase"
 PB_BIN="$PB_DIR/pocketbase"
 DATA_DIR="${POCKETBASE_DATA_DIR:-$ROOT_DIR/pb_data}"
@@ -32,10 +32,13 @@ if [[ ! -x "$PB_BIN" ]]; then
   install -m 755 "$download_dir/pocketbase" "$PB_BIN"
 fi
 
-mkdir -p "$DATA_DIR"
+EMPTY_MIGRATIONS_DIR="$ROOT_DIR/.local/empty_migrations"
+mkdir -p "$DATA_DIR" "$EMPTY_MIGRATIONS_DIR"
 cd "$ROOT_DIR"
 
 exec "$PB_BIN" serve \
   --http="${POCKETBASE_LISTEN:-127.0.0.1:8090}" \
   --dir="$DATA_DIR" \
-  --hooksDir="$ROOT_DIR/pb_hooks"
+  --migrationsDir="$EMPTY_MIGRATIONS_DIR" \
+  --hooksDir="$ROOT_DIR/pb_hooks" \
+  --automigrate=false

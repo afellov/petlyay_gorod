@@ -5,10 +5,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:walk_city/core/widgets/app_button.dart';
 import 'package:walk_city/core/widgets/custom_text_field.dart';
 import 'package:walk_city/core/widgets/password_text_field.dart';
+import 'package:walk_city/features/auth/data/repositories/auth_repository.dart';
 import 'package:walk_city/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:walk_city/features/auth/presentation/bloc/auth_event.dart';
 import 'package:walk_city/features/auth/presentation/bloc/auth_state.dart';
 import 'package:walk_city/features/auth/presentation/screens/avatar_screen.dart';
+import 'package:walk_city/features/auth/presentation/screens/verify_code_screen.dart';
 import 'package:walk_city/features/auth/presentation/widgets/alert_dialog.dart';
 import 'package:walk_city/features/auth/presentation/widgets/auth_title.dart';
 import 'package:walk_city/features/auth/presentation/widgets/buttons/social_buttons_row.dart';
@@ -91,7 +93,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _submitRegistration(BuildContext context) {
+  Future<void> _submitRegistration(BuildContext context) async {
     final name = _nameController.text.trim();
     final identity = _emailController.text.trim();
     final password = _passwordController.text;
@@ -124,10 +126,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
       return;
     }
-    if (password.length < 8) {
+    final hasLetter = RegExp(r'[A-Za-zА-Яа-я]').hasMatch(password);
+    final hasDigit = RegExp(r'\d').hasMatch(password);
+    if (password.length < 8 || !hasLetter || !hasDigit) {
       setState(() {
         _passwordError = true;
-        _validationError = 'Пароль должен содержать более 8 символов';
+        _validationError =
+            'Пароль: минимум 8 символов, включая буквы и цифры';
       });
       return;
     }
@@ -154,9 +159,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _validationError = null;
     });
 
-    context.read<AuthBloc>().add(
-      RegisterEvent(name: name, email: identity, password: password),
-    );
+    try {
+      final repo = AuthRepository();
+      final codeRes = await repo.requestAuthCode(
+        contact: identity,
+        type: 'register',
+      );
+      if (!context.mounted) return;
+      final grantToken = await Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          builder: (_) => VerifyCodeScreen(
+            contact: codeRes.contact,
+            type: 'register',
+            initialResendSec: codeRes.resendAfterSec,
+            initialDevCode: codeRes.devCode,
+          ),
+        ),
+      );
+      if (grantToken == null || grantToken.isEmpty || !context.mounted) return;
+      context.read<AuthBloc>().add(
+        RegisterEvent(
+          name: name,
+          email: identity,
+          password: password,
+          grantToken: grantToken,
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      showPinkAlert(
+        context,
+        message: AuthBloc.formatAuthError(error, isLogin: false),
+      );
+    }
   }
 
   @override

@@ -53,7 +53,19 @@ routerAdd("POST", "/api/gulyai/auth/code", (e) => {
   });
 
   // Delivery via SMTP/SMS provider should be configured in production.
-  return e.json(200, { ok: true, contact, type, expires_at: expiresAt, resend_after_sec: 60 });
+  const isDevAuth = $os.getenv("GULYAI_DEV_AUTH") === "1";
+  if (isDevAuth) {
+    console.log(`[gulyai-dev] auth code (${type}) for ${contact}: ${code}`);
+  }
+  const resp = {
+    ok: true,
+    contact,
+    type,
+    expires_at: expiresAt,
+    resend_after_sec: 60,
+  };
+  if (isDevAuth) resp.dev_code = code;
+  return e.json(200, resp);
 });
 
 routerAdd("POST", "/api/gulyai/auth/confirm-code", (e) => {

@@ -56,7 +56,10 @@ void main() {
     await tester.tap(find.text('ЗАРЕГИСТРИРОВАТЬСЯ'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Пароль должен содержать более 8 символов'), findsOneWidget);
+    expect(
+      find.text('Пароль: минимум 8 символов, включая буквы и цифры'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

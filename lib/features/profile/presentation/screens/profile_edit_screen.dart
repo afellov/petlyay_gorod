@@ -37,7 +37,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   late String _savedEmail;
   late String _savedPhone;
   bool _saving = false;
-  bool _emailPending = false;
+  final bool _emailPending = false;
 
   bool get _dirty =>
       _name.text.trim() != _savedName ||
@@ -110,20 +110,16 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     try {
-      if (name != _savedName || phone != _savedPhone) {
-        await _repository.updateProfile(name: name, phone: phone);
+      if (name != _savedName) {
+        await _repository.updateProfile(name: name);
         _savedName = name;
-        _savedPhone = phone;
       }
-      if (email != _savedEmail) {
-        if (email.isEmpty) {
-          _message('Укажите новый адрес почты.');
-          return false;
-        }
-        await _repository.requestEmailChange(email);
-        _emailPending = true;
+      if (phone != _savedPhone || email != _savedEmail) {
         _email.text = _savedEmail;
-        _message('Проверьте письмо на новом адресе и подтвердите смену почты.');
+        _phone.text = _savedPhone;
+        _message(
+          'Имя сохранено. Смена email и телефона выполняется через подтверждение контакта.',
+        );
       } else {
         _message('Данные сохранены.');
       }
