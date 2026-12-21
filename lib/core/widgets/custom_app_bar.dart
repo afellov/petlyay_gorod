@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
 import 'package:walk_city/core/theme/app_assets.dart';
+import 'package:walk_city/core/theme/app_motion.dart';
 import 'package:walk_city/core/theme/app_theme_controller.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/smooth_motion.dart';
@@ -19,6 +20,22 @@ class CustomAppBar extends StatelessWidget {
 
   final String title;
   final bool showUnreadDot;
+
+  static double heightFor(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final r = AppResponsive(context);
+    final isLandscape = size.width > size.height && size.width >= 480.0;
+    if (isLandscape) {
+      return topInset > 0 ? topInset + 46.0 : 50.0;
+    }
+    return topInset > 0
+        ? math.max(
+            r.y(110, min: 84, max: 124),
+            topInset + r.y(48, min: 40, max: 56),
+          )
+        : r.y(60, min: 52, max: 68);
+  }
 
   void _showNotificationsSheet(BuildContext context) {
     final visuals = AppVisuals.of(context);
@@ -34,7 +51,7 @@ class CustomAppBar extends StatelessWidget {
       barrierDismissible: true,
       barrierLabel: 'Закрыть уведомления',
       barrierColor: Colors.black.withValues(alpha: 0.22),
-      transitionDuration: const Duration(milliseconds: 200),
+      transitionDuration: AppMotion.dialogIn,
       pageBuilder: (dialogCtx, animation, secondaryAnimation) => Stack(
         children: [
           Positioned.fill(
@@ -183,13 +200,17 @@ class CustomAppBar extends StatelessWidget {
       transitionBuilder: (_, animation, _, child) {
         final curved = CurvedAnimation(
           parent: animation,
-          curve: kFluidCurve,
-          reverseCurve: Curves.easeInCubic,
+          curve: AppMotion.enter,
+          reverseCurve: AppMotion.exit,
         );
         return FadeTransition(
-          opacity: curved,
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: const Interval(0.0, 0.65, curve: Curves.easeOut),
+            reverseCurve: const Interval(0.25, 1.0, curve: Curves.easeIn),
+          ),
           child: ScaleTransition(
-            scale: Tween<double>(begin: 0.84, end: 1.0).animate(curved),
+            scale: Tween<double>(begin: 0.86, end: 1.0).animate(curved),
             alignment: Alignment.topRight,
             child: child,
           ),
@@ -204,7 +225,10 @@ class CustomAppBar extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final visuals = AppVisuals.of(context);
     final foreground = visuals.heading;
-    final topInset = MediaQuery.paddingOf(context).top;
+    final mediaPadding = MediaQuery.paddingOf(context);
+    final topInset = mediaPadding.top;
+    final leftSafe = mediaPadding.left;
+    final rightSafe = mediaPadding.right;
     final r = AppResponsive(context);
 
     // Exact Figma proportions on 440x956:
@@ -213,17 +237,17 @@ class CustomAppBar extends StatelessWidget {
     //   topInset + r.y(48) so it never clips under taller status bars).
     // - Icons: 32x32 at x=22 (left) and right=22, 13 px above bar bottom.
     // - Title: UNCAGE 22 bold, 8 px above bar bottom (visibly lower than icons).
-    final totalHeight = topInset > 0
-        ? math.max(r.y(110, min: 84, max: 124), topInset + r.y(48, min: 40, max: 56))
-        : r.y(60, min: 52, max: 68);
+    final isLandscape =
+        r.screenWidth > r.screenHeight && r.screenWidth >= 480.0;
+    final totalHeight = heightFor(context);
     final sideIconInset = r.screenWidth <= 500
         ? r.x(22, min: 16, max: 28)
         : (r.screenWidth * 0.04).clamp(22.0, 36.0);
     final barButtonOffset = (sideIconInset - 8.0).clamp(6.0, 36.0);
-    final iconSize = r.s(32, min: 24, max: 36);
-    final iconBottom = r.y(13, min: 9, max: 18);
-    final titleBottom = r.y(8, min: 5, max: 12);
-    final titleFontSize = r.f(22, min: 17, max: 26);
+    final iconSize = r.s(32, min: 24, max: isLandscape ? 28 : 36);
+    final iconBottom = isLandscape ? 7.0 : r.y(13, min: 9, max: 18);
+    final titleBottom = isLandscape ? 6.0 : r.y(8, min: 5, max: 12);
+    final titleFontSize = r.f(22, min: 17, max: isLandscape ? 20 : 26);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -255,8 +279,8 @@ class CustomAppBar extends StatelessWidget {
               alignment: Alignment.bottomCenter,
               children: [
                 Positioned(
-                  left: r.x(64),
-                  right: r.x(64),
+                  left: leftSafe + r.x(64),
+                  right: rightSafe + r.x(64),
                   bottom: titleBottom,
                   height: r.y(30),
                   child: Center(
@@ -277,7 +301,7 @@ class CustomAppBar extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  left: barButtonOffset,
+                  left: leftSafe + barButtonOffset,
                   bottom: (iconBottom - 8.0).clamp(0.0, 24.0),
                   child: Builder(
                     builder: (buttonCtx) => IconButton(
@@ -319,7 +343,7 @@ class CustomAppBar extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  right: barButtonOffset,
+                  right: rightSafe + barButtonOffset,
                   bottom: (iconBottom - 8.0).clamp(0.0, 24.0),
                   child: Semantics(
                     label: 'Уведомления',
@@ -371,6 +395,55 @@ class CustomAppBar extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Мягкое размытие и затемнение верхнего края контента под [CustomAppBar]
+/// по макету Figma (`фон размытие`, BACKGROUND_BLUR 4.8).
+class TopEdgeBlur extends StatelessWidget {
+  const TopEdgeBlur({super.key, this.height});
+
+  final double? height;
+
+  @override
+  Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
+    final r = AppResponsive(context);
+    final h = height ?? r.y(64);
+
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: SizedBox(
+          height: h,
+          width: double.infinity,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ClipRect(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 2.8, sigmaY: 2.8),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      visuals.page.withValues(alpha: 0.65),
+                      visuals.page.withValues(alpha: 0.25),
+                      visuals.page.withValues(alpha: 0.0),
+                    ],
+                    stops: const [0.0, 0.55, 1.0],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

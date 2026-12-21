@@ -12,6 +12,7 @@ class MapSpot {
     required this.points,
     required this.point,
     this.partner = false,
+    this.checkpoints = const [],
   });
 
   final String id;
@@ -24,6 +25,16 @@ class MapSpot {
   final String points;
   final Geographic point;
   final bool partner;
+  final List<Geographic> checkpoints;
+
+  int get xpValue => _parseIntFromBadge(xp);
+  int get pointsValue => _parseIntFromBadge(points);
+  int get totalStops => checkpoints.isEmpty ? 1 : checkpoints.length;
+
+  static int _parseIntFromBadge(String badge) {
+    final digits = RegExp(r'\d+').firstMatch(badge)?.group(0);
+    return digits == null ? 0 : int.tryParse(digits) ?? 0;
+  }
 }
 
 const mapSpots = <MapSpot>[
@@ -39,6 +50,53 @@ const mapSpots = <MapSpot>[
     point: Geographic(lon: 87.1361, lat: 53.7575),
   ),
   MapSpot(
+    id: 'steel_city',
+    category: 'ЗАДАНИЯ',
+    title: 'Стальной характер города',
+    subtitle: 'Разгадайте, как строительство комбината изменило Новокузнецк',
+    distance: '1.2 км',
+    distanceMeters: 1200,
+    xp: '+100 XP',
+    points: '+150 Б.',
+    point: Geographic(lon: 87.1292, lat: 53.7571),
+    checkpoints: [
+      Geographic(lon: 87.1245, lat: 53.7582),
+      Geographic(lon: 87.1292, lat: 53.7571),
+      Geographic(lon: 87.1361, lat: 53.7575),
+    ],
+  ),
+  MapSpot(
+    id: 'writer',
+    category: 'ЗАДАНИЯ',
+    title: 'По следам великого писателя',
+    subtitle: 'Старый Кузнецк и дом-музей Ф.М. Достоевского',
+    distance: '2.4 км',
+    distanceMeters: 2400,
+    xp: '+100 XP',
+    points: '+0 Б.',
+    point: Geographic(lon: 87.1774, lat: 53.7676),
+    checkpoints: [
+      Geographic(lon: 87.1682, lat: 53.7652),
+      Geographic(lon: 87.1774, lat: 53.7676),
+    ],
+  ),
+  MapSpot(
+    id: 'poet',
+    category: 'ЗАДАНИЯ',
+    title: 'Город, воспетый поэтом',
+    subtitle: 'Пройдите по центру и соберите строки Маяковского',
+    distance: '850 м',
+    distanceMeters: 850,
+    xp: '+90 XP',
+    points: '+95 Б.',
+    point: Geographic(lon: 87.1211, lat: 53.7559),
+    checkpoints: [
+      Geographic(lon: 87.1165, lat: 53.7556),
+      Geographic(lon: 87.1211, lat: 53.7559),
+      Geographic(lon: 87.1268, lat: 53.7547),
+    ],
+  ),
+  MapSpot(
     id: 'fortress',
     category: 'ЗАДАНИЯ',
     title: 'Кузнецкая крепость',
@@ -48,6 +106,10 @@ const mapSpots = <MapSpot>[
     xp: '+120 XP',
     points: '+180 Б.',
     point: Geographic(lon: 87.1812, lat: 53.7689),
+    checkpoints: [
+      Geographic(lon: 87.1765, lat: 53.7679),
+      Geographic(lon: 87.1812, lat: 53.7689),
+    ],
   ),
   MapSpot(
     id: 'surf',
@@ -86,6 +148,11 @@ const mapSpots = <MapSpot>[
     partner: true,
   ),
 ];
+
+MapSpot findMapSpotById(String id) => mapSpots.firstWhere(
+  (s) => s.id == id,
+  orElse: () => mapSpots.first,
+);
 
 Map<String, Object?> buildSpotsClusterGeoJson(List<MapSpot> spots) => {
   'type': 'FeatureCollection',

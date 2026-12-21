@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/app_button.dart';
 import 'package:walk_city/core/widgets/custom_text_field.dart';
+import 'package:walk_city/core/widgets/password_text_field.dart';
 import 'package:walk_city/features/auth/data/repositories/auth_repository.dart';
+import 'package:walk_city/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:walk_city/features/auth/presentation/screens/verify_code_screen.dart';
 import 'package:walk_city/features/auth/presentation/widgets/alert_dialog.dart';
 import 'package:walk_city/features/auth/presentation/widgets/auth_title.dart';
 
@@ -14,40 +17,97 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _emailController = TextEditingController();
+  final _contactController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _repo = AuthRepository();
+  String? _grantToken;
+  String? _normalizedContact;
   bool _sending = false;
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _contactController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final email = _emailController.text.trim();
-    if (!email.contains('@')) {
+  Future<void> _sendCode() async {
+    final contact = _contactController.text.trim();
+    if (contact.isEmpty) {
       await showPinkAlert(
         context,
-        message: 'Введите email, связанный с аккаунтом.',
+        message: 'Введите email или телефон аккаунта.',
       );
       return;
     }
     setState(() => _sending = true);
     try {
-      await AuthRepository().requestPasswordReset(email);
+      final res = await _repo.requestAuthCode(
+        contact: contact,
+        type: 'reset_password',
+      );
+      if (!mounted) return;
+      final token = await Navigator.of(context).push<String>(
+        MaterialPageRoute(
+          builder: (_) => VerifyCodeScreen(
+            contact: res.contact,
+            type: 'reset_password',
+            initialResendSec: res.resendAfterSec,
+            initialDevCode: res.devCode,
+          ),
+        ),
+      );
+      if (token != null && token.isNotEmpty && mounted) {
+        setState(() {
+          _grantToken = token;
+          _normalizedContact = res.contact;
+        });
+      }
+    } catch (error) {
       if (mounted) {
         await showPinkAlert(
           context,
-          message:
-              'Если аккаунт найден, письмо для сброса пароля будет отправлено.',
+          message: AuthBloc.formatAuthError(error, isLogin: false),
         );
       }
-    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _saveNewPassword() async {
+    final pw = _passwordController.text;
+    final confirm = _confirmController.text;
+    if (pw.length < 8 ||
+        !RegExp(r'[A-Za-zА-Яа-я]').hasMatch(pw) ||
+        !RegExp(r'\d').hasMatch(pw)) {
+      await showPinkAlert(
+        context,
+        message: 'Пароль: минимум 8 символов, включая буквы и цифры.',
+      );
+      return;
+    }
+    if (pw != confirm) {
+      await showPinkAlert(context, message: 'Пароли не совпадают.');
+      return;
+    }
+    setState(() => _sending = true);
+    try {
+      await _repo.resetPasswordWithCode(
+        contact: _normalizedContact ?? _contactController.text,
+        newPassword: pw,
+        grantToken: _grantToken!,
+      );
+      if (!mounted) return;
+      await showPinkAlert(context, message: 'Пароль обновлён. Можно войти.');
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
       if (mounted) {
         await showPinkAlert(
           context,
-          message:
-              'Не удалось отправить письмо. Проверьте подключение и настройки почты сервера.',
+          message: AuthBloc.formatAuthError(error, isLogin: false),
         );
       }
     } finally {
@@ -59,6 +119,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final isDark = visuals.dark;
+    final hasGrant = _grantToken != null;
 
     return Scaffold(
       backgroundColor: visuals.page,
@@ -74,8 +135,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Material(
-                      color:
-                          isDark ? const Color(0xFF2D262E) : Colors.white,
+                      color: isDark ? const Color(0xFF2D262E) : Colors.white,
                       borderRadius: BorderRadius.circular(5),
                       elevation: 2,
                       child: InkWell(
@@ -94,14 +154,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  const AuthTitle(
-                    pinkText: 'ВОССТАНОВЛЕНИЕ',
+                  AuthTitle(
+                    pinkText: hasGrant ? 'НОВЫЙ' : 'ВОССТАНОВЛЕНИЕ',
                     blackText: 'ПАРОЛЯ',
                     fontSize: 26,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Укажите email аккаунта. Мы отправим письмо со ссылкой для сброса пароля.',
+                    hasGrant
+                        ? 'Придумайте новый пароль (от 8 символов, буквы и цифры).'
+                        : 'Укажите email или телефон аккаунта — отправим 6-значный код.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Arial',
@@ -111,20 +173,43 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  CustomTextField(
-                    hint: 'Email',
-                    icon: Icons.email_outlined,
-                    controller: _emailController,
-                  ),
-                  const SizedBox(height: 28),
-                  AppButton(
-                    height: 58,
-                    fontSize: 17,
-                    text: _sending ? 'ОТПРАВЛЯЕМ…' : 'ОТПРАВИТЬ ПИСЬМО',
-                    onTap: () {
-                      if (!_sending) _send();
-                    },
-                  ),
+                  if (!hasGrant) ...[
+                    CustomTextField(
+                      hint: 'Email или телефон',
+                      icon: Icons.email_outlined,
+                      controller: _contactController,
+                    ),
+                    const SizedBox(height: 28),
+                    AppButton(
+                      height: 58,
+                      fontSize: 17,
+                      text: _sending ? 'ОТПРАВЛЯЕМ…' : 'ПОЛУЧИТЬ КОД',
+                      onTap: () {
+                        if (!_sending) _sendCode();
+                      },
+                    ),
+                  ] else ...[
+                    PasswordTextField(
+                      hint: 'Новый пароль',
+                      prefixIcon: Icons.lock_outline_rounded,
+                      controller: _passwordController,
+                    ),
+                    const SizedBox(height: 14),
+                    PasswordTextField(
+                      hint: 'Повторите пароль',
+                      prefixIcon: Icons.lock_outline_rounded,
+                      controller: _confirmController,
+                    ),
+                    const SizedBox(height: 28),
+                    AppButton(
+                      height: 58,
+                      fontSize: 17,
+                      text: _sending ? 'СОХРАНЯЕМ…' : 'СОХРАНИТЬ ПАРОЛЬ',
+                      onTap: () {
+                        if (!_sending) _saveNewPassword();
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),

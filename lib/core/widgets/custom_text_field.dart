@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:walk_city/core/widgets/auth_input_style.dart';
 
-class CustomTextField extends StatelessWidget {
+class CustomTextField extends StatefulWidget {
   final String hint;
   final IconData icon;
   final bool isPassword;
   final IconData? suffixIcon;
+  final bool hasError;
+  final ValueChanged<String>? onChanged;
+  final TextInputType? keyboardType;
 
-  final TextEditingController? controller; // берет данные из input
+  final TextEditingController? controller;
 
   const CustomTextField({
     super.key,
@@ -14,49 +18,87 @@ class CustomTextField extends StatelessWidget {
     required this.icon,
     this.isPassword = false,
     this.suffixIcon,
+    this.hasError = false,
+    this.onChanged,
+    this.keyboardType,
     this.controller,
   });
 
   @override
+  State<CustomTextField> createState() => _CustomTextFieldState();
+}
+
+class _CustomTextFieldState extends State<CustomTextField> {
+  final FocusNode _focusNode = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (mounted && _focused != _focusNode.hasFocus) {
+      setState(() => _focused = _focusNode.hasFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChanged);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final fillColor = isDark ? const Color(0xFF1F1A20) : Colors.white;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.50)
-        : Colors.black.withValues(alpha: 0.50);
-    final hintColor = isDark
-        ? Colors.white.withValues(alpha: 0.50)
-        : Colors.black.withValues(alpha: 0.40);
-    final iconColor = isDark
-        ? Colors.white.withValues(alpha: 0.65)
-        : const Color(0xFF808080);
-
-    final outlineBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(20),
-      borderSide: BorderSide(color: borderColor, width: 1.0),
+    final palette = AuthInputPalette.resolve(
+      isDark: isDark,
+      focused: _focused,
+      hasError: widget.hasError,
     );
-    final focusedBorder = OutlineInputBorder(
+
+    final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(20),
-      borderSide: const BorderSide(color: Color(0xFFDC3978), width: 1.5),
+      borderSide: BorderSide(
+        color: palette.borderColor,
+        width: palette.borderWidth,
+      ),
     );
 
     return TextFormField(
-      controller: controller,
-      obscureText: isPassword,
-      style: TextStyle(color: isDark ? Colors.white : Colors.black),
+      controller: widget.controller,
+      focusNode: _focusNode,
+      obscureText: widget.isPassword,
+      keyboardType: widget.keyboardType,
+      onChanged: widget.onChanged,
+      cursorColor: palette.borderColor,
+      style: TextStyle(
+        color: palette.textColor,
+        fontFamily: 'Arial',
+        fontSize: 18,
+      ),
       decoration: InputDecoration(
         filled: true,
-        fillColor: fillColor,
-        hintText: hint,
-        hintStyle: TextStyle(color: hintColor, fontFamily: 'Arial'),
-        prefixIcon: Icon(icon, color: iconColor),
+        fillColor: palette.fillColor,
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        hintText: widget.hint,
+        hintStyle: TextStyle(
+          color: palette.hintColor,
+          fontFamily: 'Arial',
+          fontSize: 18,
+        ),
+        prefixIcon: Icon(widget.icon, color: palette.iconColor),
         contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-        suffixIcon: suffixIcon != null
-            ? Icon(suffixIcon, color: iconColor)
+        suffixIcon: widget.suffixIcon != null
+            ? Icon(widget.suffixIcon, color: palette.iconColor)
             : null,
-        border: outlineBorder,
-        enabledBorder: outlineBorder,
-        focusedBorder: focusedBorder,
+        border: border,
+        enabledBorder: border,
+        focusedBorder: border,
       ),
     );
   }

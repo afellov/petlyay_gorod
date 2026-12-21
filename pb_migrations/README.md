@@ -1,5 +1,5 @@
 # PocketBase migrations
 
-The JavaScript migration extends PocketBase's built-in `users` auth collection and creates `routes`, `route_checkpoints`, `route_completions`, `route_checkpoint_visits`, and `point_transactions`. `scripts/setup-pocketbase.sh` runs `migrate up` with explicit migration and hooks directories before starting the server.
+Актуальная схема платформы «Гуляй Город» (PocketBase `0.43.3`, 18 коллекций, 26 индексов) уже находится в `pb_data/data.db` и продублирована экспортом в `pb_schema/gulyai_gorod_collections.json`.
 
-The migration creates schema only. It does not seed demo users/routes or award points. A client may start its own `in_progress` record, but checkpoint visits, completion, and point transactions are server-only. The authenticated hooks validate ordered visits, GPS accuracy and route radius, then finish and award within one database transaction.
+Файлы `1770000000_initial_schema.js` и `1770000010_phone_auth_identity.js` относятся к старому черновику (`0.40.6`). Не запускайте их командой `migrate up` поверх готового `pb_data/data.db`.

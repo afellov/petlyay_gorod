@@ -15,6 +15,7 @@ class SocialButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -27,6 +28,7 @@ class SocialButton extends StatelessWidget {
           child: Ink(
             height: 60,
             decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF2D2D2D) : const Color(0xFFD9D9D9),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: borderColor, width: 1),
             ),

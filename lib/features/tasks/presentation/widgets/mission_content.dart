@@ -148,13 +148,32 @@ class MissionList extends StatelessWidget {
         ),
       );
     }
-    return Column(
-      children: [
-        for (var i = 0; i < missions.length; i++) ...[
-          MissionCard(mission: missions[i], r: r, onOpenMap: onOpenMap),
-          if (i < missions.length - 1) SizedBox(height: r.y(12)),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = r.y(12);
+        final twoCols = constraints.maxWidth >= 720.0;
+        final cardWidth = twoCols
+            ? (constraints.maxWidth - gap) / 2
+            : constraints.maxWidth;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (var i = 0; i < missions.length; i++)
+              SizedBox(
+                width: cardWidth,
+                child: StaggeredEntrance(
+                  delay: Duration(milliseconds: i * 45),
+                  child: MissionCard(
+                    mission: missions[i],
+                    r: r,
+                    onOpenMap: onOpenMap,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

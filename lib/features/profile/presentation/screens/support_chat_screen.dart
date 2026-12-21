@@ -1,43 +1,73 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
+import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 
-class SupportChatScreen extends StatefulWidget {
-  const SupportChatScreen({super.key});
+const _pink = Color(0xFFDC3978);
+
+/// Экран «Поддержка» по макетам Figma (`458:625` светлая / `870:1747` тёмная).
+class SupportScreen extends StatefulWidget {
+  const SupportScreen({super.key, required this.onBack});
+
+  final VoidCallback onBack;
 
   @override
-  State<SupportChatScreen> createState() => _SupportChatScreenState();
+  State<SupportScreen> createState() => _SupportScreenState();
 }
 
-class _SupportChatScreenState extends State<SupportChatScreen> {
-  static const String _stubReply =
-      'Спасибо! Ваше сообщение получено и передано специалисту. '
-      'Ответ придёт в течение 24 часов.';
-
+class _SupportScreenState extends State<SupportScreen> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  int _pendingAttachments = 0;
 
   final List<_ChatMessage> _messages = [
     const _ChatMessage(
-      text: 'Здравствуйте! Вас приветствует служба поддержки проекта '
-          '«ГуляйГород». Пожалуйста, опишите вашу проблему, и мы поможем '
-          'во всём разобраться.',
-      isMine: false,
+      text:
+          'Здравствуйте! Вас приветствует служба поддержки проекта «ГуляйГород». Пожалуйста, опишите вашу проблему, и мы поможем во всём разобраться.',
+      fromSupport: true,
     ),
     const _ChatMessage(
-      text: 'Здравствуйте, у меня не прогружаются маршруты на карте, '
-          'нажимаю «выполнить задание» и ничего не происходит',
-      isMine: true,
+      text:
+          'Здравствуйте, у меня не прогружаются маршруты на карте, нажимаю “выполнить задание” и ничего не происходит',
+      fromSupport: false,
+      attachments: 3,
     ),
     const _ChatMessage(
-      text: 'Здравствуйте! Благодарим за обратную связь. Пожалуйста, '
-          'подскажите, какая у вас модель телефона и какая версия приложения '
-          'открыта?',
-      isMine: false,
+      text:
+          'Здравствуйте! Благодарим за обращение. Подскажите, пожалуйста, какая у вас модель телефона и какая версия приложения открыта? Попробуем разобраться, почему зависло выполнение задания.',
+      fromSupport: true,
     ),
   ];
 
-  int _pendingReplies = 0;
+  void _send() {
+    final text = _controller.text.trim();
+    if (text.isEmpty && _pendingAttachments == 0) return;
+    final outgoingText = text.isEmpty ? 'Прикреплённые фото' : text;
+    final attachments = _pendingAttachments;
+    setState(() {
+      _messages.add(
+        _ChatMessage(
+          text: outgoingText,
+          fromSupport: false,
+          attachments: attachments,
+        ),
+      );
+      _controller.clear();
+      _pendingAttachments = 0;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -46,42 +76,12 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-
-    setState(() {
-      _messages.add(_ChatMessage(text: text, isMine: true));
-      _controller.clear();
-      _pendingReplies++;
-    });
-    _scrollToBottom();
-
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
-    if (!mounted) return;
-
-    setState(() {
-      _pendingReplies--;
-      _messages.add(const _ChatMessage(text: _stubReply, isMine: false));
-    });
-    _scrollToBottom();
-  }
-
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) return;
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOut,
-      );
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final isDark = visuals.dark;
+    final isLandscape = CustomBottomNavBar.isLandscapeDock(context);
+    final navClearance = BottomNavClearance.of(context);
 
     return Scaffold(
       backgroundColor: visuals.page,
@@ -91,82 +91,354 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
           Column(
             children: [
               const CustomAppBar(title: 'ПОДДЕРЖКА'),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                child: Row(
-                  children: [
-                    Material(
-                      color: isDark ? const Color(0xFF2D2530) : Colors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      elevation: isDark ? 0 : 2,
-                      child: InkWell(
-                        onTap: () => Navigator.of(context).maybePop(),
-                        borderRadius: BorderRadius.circular(6),
-                        child: SizedBox(
-                          width: 32,
-                          height: 32,
-                          child: Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            size: 20,
-                            color: visuals.heading,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 8,
-                          horizontal: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: visuals.pill,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: AppVisuals.accent.withValues(alpha: 0.45),
-                            width: 1.2,
-                          ),
-                        ),
-                        child: Text(
-                          'ОТВЕЧАЕМ В ТЕЧЕНИЕ 24 ЧАСОВ',
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
-                            color: visuals.accentText,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               Expanded(
-                child: ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  itemCount: _messages.length + (_pendingReplies > 0 ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (index >= _messages.length) {
-                      return _TypingBubble(visuals: visuals);
-                    }
-                    return _ChatBubble(
-                      message: _messages[index],
-                      visuals: visuals,
-                    );
-                  },
-                ),
-              ),
-              SafeArea(
-                top: false,
-                child: _MessageInput(
-                  visuals: visuals,
-                  controller: _controller,
-                  onSend: _send,
+                child: SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: SideRailInset(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final availW = constraints.maxWidth;
+                        final frameW = math.min(
+                          availW,
+                          isLandscape ? 800.0 : 520.0,
+                        );
+                        final s = isLandscape ? 1.0 : frameW / 440.0;
+                        final cardShadow = const [
+                          BoxShadow(
+                            color: Color(0x40000000),
+                            blurRadius: 4,
+                          ),
+                        ];
+
+                        return Center(
+                          child: SizedBox(
+                            width: frameW,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    20.0 * s,
+                                    12.0 * s,
+                                    16.0 * s,
+                                    10.0 * s,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      PressScale(
+                                        onTap: widget.onBack,
+                                        pressedScale: 0.92,
+                                        child: Container(
+                                          width: 32.0 * s,
+                                          height: 32.0 * s,
+                                          decoration: BoxDecoration(
+                                            color: isDark
+                                                ? const Color(0xFF362C38)
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              5.0 * s,
+                                            ),
+                                            boxShadow: cardShadow,
+                                          ),
+                                          alignment: const Alignment(-0.12, 0),
+                                          child: CustomPaint(
+                                            size: Size(
+                                              11.23 * s,
+                                              16.84 * s,
+                                            ),
+                                            painter: _SupportChevronPainter(
+                                              color: visuals.heading,
+                                              strokeWidth: 2.0 * s,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(width: 24.0 * s),
+                                      Expanded(
+                                        child: Text(
+                                          'отвечаем в течении 24 часов',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: 'UNCAGE',
+                                            fontSize: 16.0 * s,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w700,
+                                            color: _pink,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      16.0 * s,
+                                      8.0 * s,
+                                      16.0 * s,
+                                      navClearance + 10.0 * s,
+                                    ),
+                                    child: RepaintBoundary(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            32.0 * s,
+                                          ),
+                                          boxShadow: cardShadow,
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            32.0 * s,
+                                          ),
+                                          child: Stack(
+                                            children: [
+                                              Positioned.fill(
+                                                child: ColoredBox(
+                                                  color: isDark
+                                                      ? const Color(0xFF151216)
+                                                      : Colors.white,
+                                                ),
+                                              ),
+                                              Positioned.fill(
+                                                child: IgnorePointer(
+                                                  child: Image.asset(
+                                                    visuals.background,
+                                                    fit: BoxFit.cover,
+                                                    opacity: const AlwaysStoppedAnimation<double>(0.40),
+                                                    cacheWidth: 960,
+                                                    gaplessPlayback: true,
+                                                  ),
+                                                ),
+                                              ),
+                                              Column(
+                                                children: [
+                                                  Expanded(
+                                                    child: ListView.separated(
+                                                      controller:
+                                                          _scrollController,
+                                                      padding:
+                                                          EdgeInsets.fromLTRB(
+                                                        16.0 * s,
+                                                        16.0 * s,
+                                                        16.0 * s,
+                                                        14.0 * s,
+                                                      ),
+                                                      itemCount:
+                                                          _messages.length,
+                                                      separatorBuilder:
+                                                          (_, _) => SizedBox(
+                                                            height: 24.0 * s,
+                                                          ),
+                                                      itemBuilder: (
+                                                        context,
+                                                        index,
+                                                      ) {
+                                                        final msg =
+                                                            _messages[index];
+                                                        return StaggeredEntrance(
+                                                          key: ValueKey<int>(
+                                                            index,
+                                                          ),
+                                                          delay: Duration(
+                                                            milliseconds:
+                                                                index < 3
+                                                                    ? index * 45
+                                                                    : 0,
+                                                          ),
+                                                          child: _ChatBubble(
+                                                            s: s,
+                                                            isLandscape:
+                                                                isLandscape,
+                                                            maxWidth:
+                                                                frameW - 64 * s,
+                                                            message: msg,
+                                                          ),
+                                                        );
+                                                      },
+                                                    ),
+                                                  ),
+                                                  Padding(
+                                                    padding:
+                                                        EdgeInsets.fromLTRB(
+                                                      10.0 * s,
+                                                      6.0 * s,
+                                                      10.0 * s,
+                                                      12.0 * s,
+                                                    ),
+                                                    child: Container(
+                                                      height: 56.0 * s,
+                                                      padding: EdgeInsets.only(
+                                                        left: 15.0 * s,
+                                                        right: 7.0 * s,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: isDark
+                                                            ? const Color(
+                                                                0xFF1F1A20,
+                                                              )
+                                                            : Colors.white,
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(
+                                                                  50.0 * s,
+                                                                ),
+                                                        boxShadow: cardShadow,
+                                                      ),
+                                                      child: Row(
+                                                        children: [
+                                                          GestureDetector(
+                                                            onTap: () => setState(
+                                                              () => _pendingAttachments =
+                                                                  (_pendingAttachments +
+                                                                      1) %
+                                                                  4,
+                                                            ),
+                                                            behavior:
+                                                                HitTestBehavior
+                                                                    .opaque,
+                                                            child: Row(
+                                                              mainAxisSize:
+                                                                  MainAxisSize
+                                                                      .min,
+                                                              children: [
+                                                                Icon(
+                                                                  Icons
+                                                                      .attach_file_rounded,
+                                                                  size:
+                                                                      26.0 * s,
+                                                                  color:
+                                                                      _pendingAttachments >
+                                                                          0
+                                                                      ? _pink
+                                                                      : visuals
+                                                                            .heading,
+                                                                ),
+                                                                if (_pendingAttachments >
+                                                                    0)
+                                                                  Padding(
+                                                                    padding:
+                                                                        EdgeInsets.only(
+                                                                      left:
+                                                                          2.0 *
+                                                                          s,
+                                                                    ),
+                                                                    child: Text(
+                                                                      '$_pendingAttachments',
+                                                                      style: TextStyle(
+                                                                        fontFamily:
+                                                                            'Arial',
+                                                                        fontSize:
+                                                                            11.0 *
+                                                                            s,
+                                                                        fontWeight:
+                                                                            FontWeight.w700,
+                                                                        color:
+                                                                            _pink,
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                          SizedBox(
+                                                            width: 18.0 * s,
+                                                          ),
+                                                          Expanded(
+                                                            child: TextField(
+                                                              controller:
+                                                                  _controller,
+                                                              onSubmitted:
+                                                                  (_) => _send(),
+                                                              style: TextStyle(
+                                                                fontFamily:
+                                                                    'Arial',
+                                                                fontSize:
+                                                                    15.0 * s,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                                color: visuals
+                                                                    .heading,
+                                                              ),
+                                                              decoration:
+                                                                  InputDecoration(
+                                                                hintText:
+                                                                    'Введите текст...',
+                                                                hintStyle:
+                                                                    TextStyle(
+                                                                  fontFamily:
+                                                                      'Arial',
+                                                                  fontSize:
+                                                                      15.0 * s,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                  color: isDark
+                                                                      ? const Color(
+                                                                          0xFF8F8F8F,
+                                                                        )
+                                                                      : const Color(
+                                                                          0xFF686868,
+                                                                        ),
+                                                                ),
+                                                                border:
+                                                                    InputBorder
+                                                                        .none,
+                                                                isDense: true,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          SizedBox(
+                                                            width: 8.0 * s,
+                                                          ),
+                                                          PressScale(
+                                                            onTap: _send,
+                                                            pressedScale: 0.90,
+                                                            child: Container(
+                                                              width: 42.0 * s,
+                                                              height: 42.0 * s,
+                                                              decoration:
+                                                                  BoxDecoration(
+                                                                color: isDark
+                                                                    ? const Color(
+                                                                        0xFF4D2739,
+                                                                      )
+                                                                    : const Color(
+                                                                        0xFFF7D6E3,
+                                                                      ),
+                                                                shape: BoxShape
+                                                                    .circle,
+                                                              ),
+                                                              child: Icon(
+                                                                Icons
+                                                                    .send_rounded,
+                                                                size: 22.0 * s,
+                                                                color: _pink,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -177,235 +449,186 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
   }
 }
 
-class _ChatMessage {
-  const _ChatMessage({required this.text, required this.isMine});
-
-  final String text;
-  final bool isMine;
-}
-
 class _ChatBubble extends StatelessWidget {
-  const _ChatBubble({required this.message, required this.visuals});
+  const _ChatBubble({
+    required this.s,
+    required this.isLandscape,
+    required this.maxWidth,
+    required this.message,
+  });
 
+  final double s;
+  final bool isLandscape;
+  final double maxWidth;
   final _ChatMessage message;
-  final AppVisuals visuals;
 
   @override
   Widget build(BuildContext context) {
-    final maxWidth = MediaQuery.sizeOf(context).width * 0.74;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final pinkSurface = isDark
+        ? const Color(0xFF4D2739)
+        : const Color(0xFFF7D6E3);
 
-    if (message.isMine) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: maxWidth),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-              decoration: BoxDecoration(
-                color: AppVisuals.accent,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
-                  bottomLeft: Radius.circular(16),
-                  bottomRight: Radius.circular(4),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppVisuals.accent.withValues(alpha: 0.30),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Text(
-                message.text,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  height: 1.35,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
+    if (message.fromSupport) {
+      return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 17,
-            backgroundColor: visuals.pill,
-            child: const Icon(
-              Icons.support_agent_rounded,
-              color: AppVisuals.accent,
-              size: 19,
+          Padding(
+            padding: EdgeInsets.only(top: 8.0 * s),
+            child: Container(
+              width: 42.0 * s,
+              height: 42.0 * s,
+              decoration: BoxDecoration(
+                color: pinkSurface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.phone_in_talk_outlined,
+                size: 24.0 * s,
+                color: _pink,
+              ),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 12.0 * s),
           Flexible(
             child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
+              constraints: BoxConstraints(
+                maxWidth: isLandscape ? math.min(maxWidth * 0.72, 460.0) : 306.0 * s,
+              ),
               child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 14.0 * s,
+                  vertical: 12.0 * s,
+                ),
                 decoration: BoxDecoration(
-                  color: visuals.card,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(4),
-                    topRight: Radius.circular(16),
-                    bottomLeft: Radius.circular(16),
-                    bottomRight: Radius.circular(16),
-                  ),
-                  border: Border.all(
-                    color: visuals.heading.withValues(alpha: 0.14),
-                  ),
+                  color: isDark ? const Color(0xFF1F1A20) : Colors.white,
+                  borderRadius: BorderRadius.circular(20.0 * s),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x40000000), blurRadius: 4),
+                  ],
                 ),
                 child: Text(
                   message.text,
                   style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    color: visuals.heading,
+                    fontFamily: 'Arial',
+                    fontSize: 14.0 * s,
+                    height: 16 / 14,
+                    fontWeight: FontWeight.w700,
+                    color: isDark
+                        ? const Color(0xFFC7C7C7)
+                        : const Color(0xFF3D3D3D),
                   ),
                 ),
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
+      );
+    }
 
-class _TypingBubble extends StatelessWidget {
-  const _TypingBubble({required this.visuals});
-
-  final AppVisuals visuals;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 17,
-            backgroundColor: visuals.pill,
-            child: const Icon(
-              Icons.support_agent_rounded,
-              color: AppVisuals.accent,
-              size: 19,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: visuals.card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: visuals.heading.withValues(alpha: 0.14),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (message.attachments > 0)
+          Padding(
+            padding: EdgeInsets.only(bottom: 4.0 * s, right: 14.0 * s),
+            child: Container(
+              height: 18.0 * s,
+              padding: EdgeInsets.symmetric(horizontal: 6.0 * s),
+              decoration: BoxDecoration(
+                color: pinkSurface,
+                borderRadius: BorderRadius.circular(15.0 * s),
               ),
-            ),
-            child: const Text(
-              'Печатает…',
-              style: TextStyle(
-                fontSize: 12,
-                fontStyle: FontStyle.italic,
-                color: AppVisuals.accent,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MessageInput extends StatelessWidget {
-  const _MessageInput({
-    required this.visuals,
-    required this.controller,
-    required this.onSend,
-  });
-
-  final AppVisuals visuals;
-  final TextEditingController controller;
-  final VoidCallback onSend;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 6, 16, 14),
-      padding: const EdgeInsets.only(left: 14, right: 6),
-      height: 52,
-      decoration: BoxDecoration(
-        color: visuals.card,
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: visuals.heading.withValues(alpha: 0.22),
-          width: 1.1,
-        ),
-        boxShadow: [BoxShadow(color: visuals.shadow, blurRadius: 8)],
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.attach_file_rounded, size: 20, color: visuals.muted),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => onSend(),
-              cursorColor: AppVisuals.accent,
-              style: TextStyle(fontSize: 13.5, color: visuals.heading),
-              decoration: InputDecoration(
-                isDense: true,
-                filled: false,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                hintText: 'Введите текст...',
-                hintStyle: TextStyle(fontSize: 13.5, color: visuals.muted),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 40,
-            height: 40,
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onSend,
-                child: Ink(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppVisuals.accent,
-                        AppVisuals.accent.withValues(alpha: 0.78),
-                      ],
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.image_outlined, size: 14.0 * s, color: _pink),
+                  SizedBox(width: 4.0 * s),
+                  Text(
+                    '${message.attachments}',
+                    style: TextStyle(
+                      fontFamily: 'Arial',
+                      fontSize: 12.0 * s,
+                      height: 1.1,
+                      fontWeight: FontWeight.w700,
+                      color: _pink,
                     ),
                   ),
-                  child: const Icon(
-                    Icons.send_rounded,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                ),
+                ],
               ),
             ),
           ),
-        ],
-      ),
+        Container(
+          constraints: BoxConstraints(
+            maxWidth: isLandscape ? math.min(maxWidth * 0.72, 460.0) : 306.0 * s,
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: 14.0 * s,
+            vertical: 12.0 * s,
+          ),
+          decoration: BoxDecoration(
+            color: pinkSurface,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(20.0 * s),
+              topRight: Radius.circular(20.0 * s),
+              bottomLeft: Radius.circular(20.0 * s),
+              bottomRight: Radius.zero,
+            ),
+          ),
+          child: Text(
+            message.text,
+            style: TextStyle(
+              fontFamily: 'Arial',
+              fontSize: 14.0 * s,
+              height: 16 / 14,
+              fontWeight: FontWeight.w700,
+              color: _pink,
+            ),
+          ),
+        ),
+      ],
     );
   }
+}
+
+class _SupportChevronPainter extends CustomPainter {
+  const _SupportChevronPainter({
+    required this.color,
+    required this.strokeWidth,
+  });
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+
+    final path = Path()
+      ..moveTo(size.width * 0.85, size.height * 0.1)
+      ..lineTo(size.width * 0.15, size.height * 0.5)
+      ..lineTo(size.width * 0.85, size.height * 0.9);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_SupportChevronPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
+}
+
+class _ChatMessage {
+  const _ChatMessage({
+    required this.text,
+    required this.fromSupport,
+    this.attachments = 0,
+  });
+
+  final String text;
+  final bool fromSupport;
+  final int attachments;
 }

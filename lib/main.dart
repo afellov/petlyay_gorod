@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:walk_city/core/network/pb_client.dart';
 import 'package:walk_city/core/screens/main_screen.dart';
+import 'package:walk_city/core/state/app_progress_controller.dart';
 import 'package:walk_city/core/theme/app_theme.dart';
 import 'package:walk_city/core/theme/app_theme_controller.dart';
 import 'package:walk_city/core/widgets/app_intro_overlay.dart';
@@ -17,6 +18,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await PbClient.init();
   await AppThemeController.instance.load();
+  await AppProgressController.instance.init();
 
   final pb = PbClient.instance;
   if (!PbClient.previewWithoutServer && pb.authStore.isValid) {
@@ -29,7 +31,7 @@ void main() async {
 
   final preferences = await SharedPreferences.getInstance();
   final onboardingCompleted =
-      preferences.getBool('onboarding_completed') ?? false;
+      preferences.getBool('onboarding_completedcd /home/kuku/Storage/Documents/GitHub/petlyay_gorod && flutter run -d linux --dart-define=SKIP_AUTH=true') ?? false;
 
   runApp(
     BlocProvider(
