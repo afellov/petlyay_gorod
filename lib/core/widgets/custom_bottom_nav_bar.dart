@@ -3,11 +3,17 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
+import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_motion.dart';
+import 'package:walk_city/core/theme/app_theme_controller.dart';
+import 'package:walk_city/core/theme/seasonal/seasonal_themes.dart';
+import 'package:walk_city/core/widgets/custom_app_bar.dart';
 import 'package:walk_city/core/widgets/liquid_glass.dart';
 import 'package:walk_city/core/widgets/nav_bar/nav_bar_backdrops.dart';
 import 'package:walk_city/core/widgets/nav_bar/nav_bar_item.dart';
+import 'package:walk_city/core/widgets/smooth_motion.dart';
 
 /// Provides the vertical and side clearance occupied by [CustomBottomNavBar]
 /// so scrollable screens stop cleanly above the portrait bar or leave safe
@@ -89,13 +95,24 @@ class CustomBottomNavBar extends StatefulWidget {
   /// - Gap from system navigation bar to menu bottom: 18 px (922 - 904)
   static const double kMaxBarWidth = 408.0;
   static const double kTopBlurFadeExtra = 28.0;
-  static const double kVerticalRailWidth = 66.0;
+  static const double kVerticalRailWidth = 58.0;
   static const double kLandscapeSideFade = 44.0;
 
   /// Remembers whether the landscape vertical rail is snapped to the right
   /// (default) or left screen edge across screen rebuilds and theme toggles.
   static final ValueNotifier<bool> dockOnRightNotifier =
       ValueNotifier<bool>(true);
+
+  /// Clean icons-only floating pill (Apple HIG / Instagram-style): the top
+  /// [CustomAppBar] already shows the exact active section title, so keeping
+  /// the bottom pill free of jumping/duplicate labels reduces clutter and
+  /// preserves muscle memory. Semantics labels remain for accessibility.
+  static final ValueNotifier<bool> showLabelsNotifier =
+      ValueNotifier<bool>(false);
+
+  static void pulseLabels({Duration duration = const Duration(milliseconds: 2200)}) {}
+
+  static void setBoundaryLabels(bool atBoundary) {}
 
   /// True on landscape screens (phones rotated sideways, tablets, foldables)
   /// where the nav bar switches to the vertical side rail.
@@ -123,7 +140,7 @@ class CustomBottomNavBar extends StatefulWidget {
 
   static double sideRailWidth(BuildContext context) {
     if (!isLandscapeDock(context)) return 0.0;
-    return kVerticalRailWidth + 24.0;
+    return kVerticalRailWidth + 32.0;
   }
 
   static double totalHeight(
@@ -171,6 +188,11 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
   late final ValueNotifier<double> _overscrollNotifier;
   late final ValueNotifier<double> _dragStretchNotifier;
   late final ValueNotifier<int> _popTargetNotifier;
+  SeasonalNavDecoration _seasonalTheme = resolveSeasonalTheme(
+    SeasonalThemeController.instance.value,
+  );
+  ChangeNotifier? _seasonalController;
+  double _lastBarWidth = 376.0;
 
   int? _activePointer;
   Offset? _downLocalPos;
@@ -212,6 +234,20 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
       duration: const Duration(milliseconds: 360),
       value: CustomBottomNavBar.dockOnRightNotifier.value ? 1.0 : 0.0,
     );
+
+    _seasonalController = _seasonalTheme.createEffectController(this);
+    SeasonalThemeController.instance.addListener(_onSeasonChanged);
+  }
+
+  void _onSeasonChanged() {
+    final nextTheme = resolveSeasonalTheme(
+      SeasonalThemeController.instance.value,
+    );
+    if (nextTheme.season == _seasonalTheme.season) return;
+    _seasonalController?.dispose();
+    _seasonalTheme = nextTheme;
+    _seasonalController = nextTheme.createEffectController(this);
+    if (mounted) setState(() {});
   }
 
   void _syncOverscroll() {
@@ -454,8 +490,24 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
 
     _lastHapticIndex = targetIndex;
     _animateTo(targetIndex.toDouble(), popIndex: targetIndex);
-    if (targetIndex != widget.currentIndex) {
-      widget.onTap(targetIndex);
+    widget.onTap(targetIndex);
+    if (!cancelled) {
+      final tapX = vertical
+          ? 0.5
+          : ((downPos?.dx ?? (_lastBarWidth * 0.5)) /
+                  math.max(1.0, _lastBarWidth))
+              .clamp(0.0, 1.0);
+      final barW = vertical ? 58.0 : _lastBarWidth;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _seasonalTheme.onNavTap(
+            _seasonalController,
+            vertical: vertical,
+            tapXFraction: tapX,
+            barWidth: barW,
+          );
+        }
+      });
     }
   }
 
@@ -467,8 +519,10 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
     _popController.dispose();
     _dockFractionController.dispose();
     _overscrollNotifier.dispose();
+    SeasonalThemeController.instance.removeListener(_onSeasonChanged);
     _dragStretchNotifier.dispose();
     _popTargetNotifier.dispose();
+    _seasonalController?.dispose();
     super.dispose();
   }
 
@@ -480,7 +534,7 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
     final mediaPadding = MediaQuery.paddingOf(context);
 
     final islandFill = isDark
-        ? const Color(0xFF1F1B20).withValues(alpha: 0.72)
+        ? const Color(0xFF1F1B20).withValues(alpha: 0.70)
         : Colors.white.withValues(alpha: 0.80);
     final inactiveColor = isDark
         ? const Color(0xFFE8E3E6)
@@ -496,11 +550,19 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
       final topFadeExtra = r.y(CustomBottomNavBar.kTopBlurFadeExtra);
       final totalHeight = topFadeExtra + barHeight + bottomMargin;
 
+      final ambientBackdrop = _seasonalTheme.buildAmbientBackdrop(
+        context,
+        vertical: false,
+      );
+
       return SizedBox(
         height: totalHeight,
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             const Positioned.fill(child: NavBackdrop()),
+            if (ambientBackdrop != null)
+              Positioned.fill(child: ambientBackdrop),
             Align(
               alignment: Alignment.bottomCenter,
               child: Padding(
@@ -537,17 +599,32 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
       builder: (context, constraints) {
         final screenW = constraints.maxWidth;
         final availH = constraints.maxHeight;
-        const railWidth = CustomBottomNavBar.kVerticalRailWidth;
         const edgeGap = 14.0;
-        const handleZoneH = 20.0;
+        const handleZoneH = 14.0;
+        const headerPillH = 90.8;
+        const gapBetween = 8.0;
+        const outerInsetY = 4.0;
+        const pillInsetX = 3.0;
 
-        final bottomMargin = math.max(8.0, mediaPadding.bottom + 8.0);
-        final availRailH = math.max(210.0, availH - handleZoneH - bottomMargin - 10.0);
-        final railHeight = availRailH.clamp(210.0, 344.0);
-        final railTop = math.max(
-          handleZoneH + 4.0,
-          (availH - bottomMargin - railHeight) * 0.5 + handleZoneH * 0.35,
+        final viewTop = math.max(
+          mediaPadding.top,
+          MediaQuery.viewPaddingOf(context).top,
         );
+        final topSafe = math.max(12.0, viewTop + 12.0);
+        final bottomMargin = math.max(8.0, mediaPadding.bottom + 6.0);
+        final maxRailH = math.max(
+          180.0,
+          availH - topSafe - bottomMargin - handleZoneH - headerPillH - gapBetween,
+        );
+        final railHeight = maxRailH.clamp(180.0, 310.0);
+        final slotHeight = (railHeight - outerInsetY * 2) / _items.length;
+        // Exact square slot -> perfect circle pill at rest, 3px side / 4px end inset,
+        // outer and inner radii strictly concentric (R_inner = R_outer - 3).
+        final railWidth = (slotHeight + pillInsetX * 2).clamp(50.0, 58.0);
+        final totalIntegratedH = headerPillH + gapBetween + railHeight;
+        final freeH = availH - topSafe - bottomMargin - handleZoneH - totalIntegratedH;
+        final effectiveRailTop =
+            topSafe + handleZoneH + math.max(0.0, freeH * 0.5);
 
         final leftSafe = mediaPadding.left + edgeGap;
         final rightSafe = mediaPadding.right + edgeGap;
@@ -610,10 +687,118 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
           height: railHeight,
           child: _buildVerticalPill(
             r: r,
+            railWidth: railWidth,
             islandFill: islandFill,
             inactiveColor: inactiveColor,
             dockTravel: travel,
           ),
+        );
+
+        final actionBtnColor = isDark
+            ? const Color(0xFFE8E3E6)
+            : const Color(0xFF4B4B4B);
+
+        final integratedRail = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Finger-friendly theme toggle + notifications header merged into
+            // the same movable side panel (44x44 touch targets).
+            LiquidGlass(
+              borderRadius: BorderRadius.circular(railWidth * 0.5),
+              fillColor: islandFill,
+              frostBlur: 18.0,
+              refraction: true,
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  offset: Offset(0, 1),
+                  blurRadius: 9.4,
+                  spreadRadius: 1,
+                ),
+              ],
+              child: SizedBox(
+                width: railWidth,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (_seasonalTheme.buildPillOverlay(
+                          context,
+                          vertical: true,
+                          opacity: 1.0,
+                        )
+                        case final overlay?)
+                      Positioned.fill(child: overlay),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Builder(
+                            builder: (btnCtx) => InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () {
+                                final box =
+                                    btnCtx.findRenderObject() as RenderBox?;
+                                final origin = box?.localToGlobal(
+                                  box.size.center(Offset.zero),
+                                );
+                                ThemeRevealHost.trigger(
+                                  btnCtx,
+                                  origin,
+                                  AppThemeController.instance.toggle,
+                                );
+                              },
+                              child: SizedBox(
+                                width: 42,
+                                height: 42,
+                                child: Center(
+                                  child: SvgPicture.asset(
+                                    isDark ? AppAssets.sun : AppAssets.moon,
+                                    width: 20,
+                                    height: 20,
+                                    colorFilter: ColorFilter.mode(
+                                      actionBtnColor,
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Container(
+                            width: 24,
+                            height: 0.8,
+                            color: actionBtnColor.withValues(alpha: 0.24),
+                          ),
+                          InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => CustomAppBar.showNotificationsSheet(context),
+                            child: SizedBox(
+                              width: 42,
+                              height: 42,
+                              child: Center(
+                                child: SvgPicture.asset(
+                                  AppAssets.bell,
+                                  width: 19,
+                                  height: 20,
+                                  colorFilter: ColorFilter.mode(
+                                    actionBtnColor,
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: gapBetween),
+            railPill,
+          ],
         );
 
         return AnimatedBuilder(
@@ -645,17 +830,29 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
                     opacity: isSettled ? 1.0 : 0.0,
                     duration: isSettled ? AppMotion.expand : AppMotion.quick,
                     curve: AppMotion.standard,
-                    child: SideRailBackdrop(dockFraction: frac),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        SideRailBackdrop(dockFraction: frac),
+                        if (_seasonalTheme.buildAmbientBackdrop(
+                              context,
+                              vertical: true,
+                              particleCount: 16,
+                            )
+                            case final sideAmbient?)
+                          Positioned.fill(child: sideAmbient),
+                      ],
+                    ),
                   ),
                 ),
                 Positioned(
                   left: railLeft,
-                  top: railTop,
-                  child: railPill,
+                  top: effectiveRailTop,
+                  child: integratedRail,
                 ),
                 Positioned(
                   left: railLeft - 12.0,
-                  top: railTop - 13.0,
+                  top: effectiveRailTop - 13.0,
                   child: arcHandle,
                 ),
               ],
@@ -671,14 +868,6 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
     required Color islandFill,
     required Color inactiveColor,
   }) {
-    final pillRadius = BorderRadius.circular(r.s(35));
-    final staticActivePill = DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppNavColors.active.withValues(alpha: 0.20),
-        borderRadius: pillRadius,
-      ),
-    );
-
     final pillAnimation = Listenable.merge([
       _slideController,
       _dragSwellController,
@@ -687,11 +876,22 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final outerInset = r.x(3);
-        final pillInsetY = r.y(3);
+        _lastBarWidth = constraints.maxWidth;
+        // Exact Figma metrics (`Главная светлая` / `Задания/Маршруты`, 440x956):
+        // Active indicator: 84x58, Y=3, corner radius 35, left/right 4px.
+        // Fixed logical pixels so wide screens never distort 4px/3px insets.
+        const outerInset = 4.0;
+        const pillInsetY = 3.0;
         final trackWidth = constraints.maxWidth - outerInset * 2;
         final slotWidth = trackWidth / _items.length;
         final basePillHeight = constraints.maxHeight - pillInsetY * 2;
+        final pillRadius = BorderRadius.circular(35.0);
+        final staticActivePill = DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppNavColors.active.withValues(alpha: 0.20),
+            borderRadius: pillRadius,
+          ),
+        );
 
         final glassIsland = Listener(
           behavior: HitTestBehavior.opaque,
@@ -724,11 +924,11 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
             child: LiquidGlass(
               borderRadius: BorderRadius.circular(r.s(50)),
               fillColor: islandFill,
-              frostBlur: 10.0,
+              frostBlur: 18.0,
               refraction: true,
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x20000000),
+                  color: Color(0x40000000),
                   offset: Offset(0, 1),
                   blurRadius: 9.4,
                   spreadRadius: 1,
@@ -806,6 +1006,9 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
                         ),
                       ),
                     ),
+                  if (_seasonalTheme.buildPillOverlay(context, vertical: false)
+                      case final pillOverlay?)
+                    Positioned.fill(child: pillOverlay),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: outerInset),
                     child: Row(
@@ -822,9 +1025,32 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
           ),
         );
 
+        final topCap = _seasonalTheme.buildTopCap(
+          context,
+          borderRadius: r.s(50),
+          controller: _seasonalController,
+          capHeight: 14.0,
+          horizontalInset: 30.0,
+        );
+
+        final frostedIsland = topCap == null
+            ? glassIsland
+            : Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  glassIsland,
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: -14.0,
+                    child: topCap,
+                  ),
+                ],
+              );
+
         return AnimatedBuilder(
           animation: _overscrollNotifier,
-          child: glassIsland,
+          child: frostedIsland,
           builder: (context, child) {
             final over = _overscrollNotifier.value;
             if (over == 0.0) return child!;
@@ -847,11 +1073,16 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
 
   Widget _buildVerticalPill({
     required AppResponsive r,
+    required double railWidth,
     required Color islandFill,
     required Color inactiveColor,
     required double dockTravel,
   }) {
-    final pillRadius = BorderRadius.circular(35.0);
+    final railRadiusValue = railWidth * 0.5;
+    const outerInsetY = 4.0;
+    const pillInsetX = 3.0;
+    final innerRadiusValue = railRadiusValue - pillInsetX;
+    final pillRadius = BorderRadius.circular(innerRadiusValue);
     final staticActivePill = DecoratedBox(
       decoration: BoxDecoration(
         color: AppNavColors.active.withValues(alpha: 0.20),
@@ -867,8 +1098,6 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        const outerInsetY = 4.0;
-        const pillInsetX = 3.0;
         final trackHeight = constraints.maxHeight - outerInsetY * 2;
         final slotHeight = trackHeight / _items.length;
         final basePillWidth = constraints.maxWidth - pillInsetX * 2;
@@ -906,13 +1135,13 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
             onHorizontalDragUpdate: (_) {},
             onHorizontalDragEnd: (_) {},
             child: LiquidGlass(
-              borderRadius: BorderRadius.circular(50.0),
+              borderRadius: BorderRadius.circular(railRadiusValue),
               fillColor: islandFill,
-              frostBlur: 10.0,
+              frostBlur: 18.0,
               refraction: true,
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x28000000),
+                  color: Color(0x40000000),
                   offset: Offset(0, 1),
                   blurRadius: 9.4,
                   spreadRadius: 1,
@@ -921,6 +1150,9 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
               child: Stack(
                 alignment: Alignment.center,
                 children: [
+                  if (_seasonalTheme.buildPillOverlay(context, vertical: true)
+                      case final vertOverlay?)
+                    Positioned.fill(child: vertOverlay),
                   if (widget.currentIndex >= 0 &&
                       widget.currentIndex < _items.length)
                     Positioned.fill(
@@ -1043,19 +1275,24 @@ class _CustomBottomNavBarState extends State<CustomBottomNavBar>
     return [
       for (var index = 0; index < _items.length; index++)
         Expanded(
-          child: NavItem(
-            index: index,
-            data: _items[index],
-            selected: widget.currentIndex == index,
-            animation: itemAnimation,
-            slideController: _slideController,
-            popController: _popController,
-            popTargetNotifier: _popTargetNotifier,
-            inactiveColor: inactiveColor,
-            boxSize: vertical ? 22.0 : r.s(26, min: 21, max: 30),
-            iconSize: vertical ? 19.0 : r.s(20, min: 17, max: 24),
-            labelGap: vertical ? 2.0 : r.y(2, min: 1.5, max: 3),
-            fontSize: vertical ? 8.8 : r.f(10, min: 8.5, max: 12),
+          child: ValueListenableBuilder<bool>(
+            valueListenable: CustomBottomNavBar.showLabelsNotifier,
+            builder: (context, showLabels, _) => NavItem(
+              index: index,
+              data: _items[index],
+              selected: widget.currentIndex == index,
+              animation: itemAnimation,
+              slideController: _slideController,
+              popController: _popController,
+              popTargetNotifier: _popTargetNotifier,
+              inactiveColor: inactiveColor,
+              boxSize: vertical ? 26.0 : r.s(28, min: 24, max: 32),
+              iconSize: vertical ? 22.0 : r.s(22, min: 20, max: 26),
+              largeIconSize: vertical ? 24.0 : r.s(25, min: 22, max: 28),
+              showLabels: false,
+              labelGap: vertical ? 2.0 : r.y(2, min: 1.5, max: 3),
+              fontSize: vertical ? 8.8 : r.f(10, min: 8.5, max: 12),
+            ),
           ),
         ),
     ];

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
@@ -9,6 +7,8 @@ import 'package:walk_city/core/theme/app_visuals.dart';
 import 'package:walk_city/core/widgets/custom_app_bar.dart';
 import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
 import 'package:walk_city/core/widgets/smooth_motion.dart';
+import 'package:walk_city/features/mini_game/screens/cat_city_game_screen.dart';
+import 'package:walk_city/features/mini_game/sprites/cat_sprites.dart';
 
 const _pink = Color(0xFFDC3978);
 
@@ -20,6 +20,7 @@ class ProfileScreen extends StatelessWidget {
     this.onShowQr,
     this.onShowFavorites,
     this.onSupport,
+    this.onOpenGame,
   });
 
   final VoidCallback? onShowRating;
@@ -27,6 +28,7 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback? onShowQr;
   final VoidCallback? onShowFavorites;
   final VoidCallback? onSupport;
+  final VoidCallback? onOpenGame;
 
   @override
   Widget build(BuildContext context) {
@@ -57,19 +59,19 @@ class ProfileScreen extends StatelessWidget {
             children: [
               const CustomAppBar(title: 'ПРОФИЛЬ'),
               Expanded(
-                child: SafeArea(
-                  top: false,
-                  bottom: false,
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.only(
-                      bottom: BottomNavClearance.of(context) + r.y(18),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _ProfileHeader(r: r, isLandscape: isLandscape),
-                        SizedBox(height: headerGap),
-                        Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    bottom: BottomNavClearance.of(context) + r.y(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _ProfileHeader(r: r, isLandscape: isLandscape),
+                      SizedBox(height: headerGap),
+                      SafeArea(
+                        top: false,
+                        bottom: false,
+                        child: Center(
                           child: SideRailInset(
                             child: ConstrainedBox(
                             constraints: BoxConstraints(maxWidth: maxColW),
@@ -222,6 +224,17 @@ class ProfileScreen extends StatelessWidget {
                                         r: r,
                                         onTap: onShowRating,
                                       ),
+                                      SizedBox(height: r.y(14)),
+                                      _GameEntryBanner(
+                                        r: r,
+                                        onTap: onOpenGame ??
+                                            () => Navigator.of(context).push(
+                                              MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    const CatCityGameScreen(),
+                                              ),
+                                            ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -229,9 +242,9 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -258,12 +271,6 @@ class _ProfileHeader extends StatelessWidget {
         : r.s(150, min: 120, max: 164);
     final topPad = isLandscape ? 14.0 : r.y(24);
     final minH = isLandscape ? 216.0 : r.y(248);
-    final pawsAsset = isLandscape
-        ? (isDark ? AppAssets.profilePawsDarkWide : AppAssets.profilePawsLightWide)
-        : (isDark ? AppAssets.profilePawsDark : AppAssets.profilePawsLight);
-    final pawsW = r.x(440);
-    final pawsH = r.y(574.3);
-    final pawsTop = isLandscape ? -r.y(124) : -r.y(110);
 
     final leftRail = BottomNavClearance.leftOf(context);
     final rightRail = BottomNavClearance.rightOf(context);
@@ -274,51 +281,24 @@ class _ProfileHeader extends StatelessWidget {
         child: LayoutBuilder(
         builder: (context, constraints) {
           final fullW = constraints.maxWidth;
-          final centerLeft = (fullW - pawsW) * 0.5;
           final avatarCenterX = leftRail + (fullW - leftRail - rightRail) * 0.5;
           final avatarCenterY = topPad + avatarSize * 0.5;
-          final wideW = math.max(fullW + 180.0, 1280.0);
-          final wideH = wideW * (225.0 / 1344.0);
-          final wideTop = avatarCenterY - wideH * 0.54;
-          final wideLeft = avatarCenterX - wideW * 0.535;
           final glowScale = avatarSize / 150.0;
 
           return Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.topCenter,
             children: [
-              if (isLandscape)
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  left: wideLeft,
-                  top: wideTop,
-                  width: wideW,
-                  height: wideH,
-                  child: IgnorePointer(
-                    child: Image.asset(
-                      pawsAsset,
-                      fit: BoxFit.contain,
-                      cacheWidth: 1080,
-                      gaplessPlayback: true,
-                    ),
-                  ),
-                )
-              else
-                Positioned(
-                  left: math.max(0.0, centerLeft),
-                  top: pawsTop,
-                  width: pawsW,
-                  height: pawsH,
-                  child: IgnorePointer(
-                    child: Image.asset(
-                      pawsAsset,
-                      fit: BoxFit.fill,
-                      cacheWidth: 960,
-                      gaplessPlayback: true,
-                    ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: _RepeatingPawTrail(
+                    width: fullW,
+                    avatarCenterX: avatarCenterX,
+                    avatarCenterY: avatarCenterY,
+                    isDark: isDark,
                   ),
                 ),
+              ),
                 SideRailInset(
                   child: Padding(
                     padding: EdgeInsets.only(top: topPad),
@@ -562,7 +542,6 @@ class _ActionTile extends StatelessWidget {
     );
   }
 }
-
 class _StatsCard extends StatelessWidget {
   const _StatsCard({required this.r});
 
@@ -750,7 +729,6 @@ class _FavoritesCard extends StatelessWidget {
     );
   }
 }
-
 class _RatingSummaryCard extends StatelessWidget {
   const _RatingSummaryCard({required this.r, this.onTap});
 
@@ -901,5 +879,206 @@ class _RatingSummaryCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _GameEntryBanner extends StatelessWidget {
+  const _GameEntryBanner({required this.r, required this.onTap});
+
+  final AppResponsive r;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final visuals = AppVisuals.of(context);
+    final isDark = visuals.dark;
+    return PressScale(
+      onTap: onTap,
+      pressedScale: 0.985,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: r.x(12), vertical: r.y(10)),
+        decoration: BoxDecoration(
+          color: visuals.card,
+          borderRadius: BorderRadius.circular(r.s(12)),
+          border: Border.all(color: _pink.withValues(alpha: isDark ? 0.36 : 0.24)),
+          boxShadow: visuals.cardShadow,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: r.s(44),
+              height: r.s(44),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF281622) : const Color(0xFFFDF0F5),
+                borderRadius: BorderRadius.circular(r.s(10)),
+              ),
+              alignment: Alignment.center,
+              child: const SizedBox(
+                width: 28,
+                height: 32,
+                child: CustomPaint(painter: _CatIconPainter()),
+              ),
+            ),
+            SizedBox(width: r.x(12)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Кот и тайны Новокузнецка',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Arial',
+                      fontSize: r.f(14, min: 12, max: 16),
+                      fontWeight: FontWeight.w700,
+                      color: visuals.heading,
+                    ),
+                  ),
+                  SizedBox(height: r.y(2)),
+                  Text(
+                    'Ящики, кассиры, QR-бонусы • 3 локации',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Arial',
+                      fontSize: r.f(11.5, min: 10, max: 13),
+                      color: visuals.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: r.x(8)),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: r.x(12), vertical: r.y(7)),
+              decoration: BoxDecoration(
+                color: _pink,
+                borderRadius: BorderRadius.circular(r.s(20)),
+              ),
+              child: Text(
+                'Играть',
+                style: TextStyle(
+                  fontFamily: 'Arial',
+                  fontSize: r.f(12, min: 10.5, max: 13.5),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CatIconPainter extends CustomPainter {
+  const _CatIconPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = (size.height / 20.0).floorToDouble().clamp(1.0, 2.0);
+    drawPixelMatrix(
+      canvas: canvas,
+      rows: CatSprites.idle0,
+      palette: CatSprites.catPalette,
+      x: (size.width - 18 * s) * 0.5,
+      y: (size.height - 20 * s) * 0.5,
+      pixelSize: s,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Renders the exact complete 3-paw Figma groups (pink left, dark/light right)
+/// at their exact native Figma size and positions relative to the avatar, and
+/// repeats them cleanly left and right (NO mirroring, NO scaling, NO clipped
+/// half-paws) until both screen edges are filled.
+class _RepeatingPawTrail extends StatelessWidget {
+  const _RepeatingPawTrail({
+    required this.width,
+    required this.avatarCenterX,
+    required this.avatarCenterY,
+    required this.isDark,
+  });
+
+  final double width;
+  final double avatarCenterX;
+  final double avatarCenterY;
+  final bool isDark;
+
+  // Exact dimensions of clean unclipped Figma paw groups (@2x -> logical):
+  // Left pink 3-paw:   x=18..312,  y=316..514 -> 147x99  at centerLeft + 9,   centerTop + 158
+  // Right dark 2-paw:  x=646..830, y=298..522 -> 92x112  at centerLeft + 323, centerTop + 149
+  static const double _leftW = 147.0;
+  static const double _leftH = 99.0;
+  static const double _leftStep = 148.0;
+  static const double _rightW = 92.0;
+  static const double _rightH = 112.0;
+  static const double _rightStep = 104.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final leftBandAsset = isDark
+        ? AppAssets.profilePawBandLeftDark
+        : AppAssets.profilePawBandLeftLight;
+    final rightBandAsset = isDark
+        ? AppAssets.profilePawBandRightDark
+        : AppAssets.profilePawBandRightLight;
+
+    final centerLeft = avatarCenterX - 220.0;
+    final centerTop = avatarCenterY - 209.0;
+    final leftBaseX = centerLeft + 9.0;
+    final leftTop = centerTop + 158.0;
+    final rightBaseX = avatarCenterX + 64.0;
+    final rightTop = centerTop + 149.0;
+
+    final children = <Widget>[];
+
+    // Repeat complete pink 3-paw group leftward to x <= -_leftW (no mirroring).
+    for (var i = 0; ; i++) {
+      final tileLeft = leftBaseX - i * _leftStep;
+      if (tileLeft + _leftW <= 0) break;
+      children.add(
+        Positioned(
+          left: tileLeft,
+          top: leftTop,
+          width: _leftW,
+          height: _leftH,
+          child: Image.asset(
+            leftBandAsset,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+          ),
+        ),
+      );
+    }
+
+    // Repeat complete dark/light 3-paw group rightward to x >= width (no mirroring).
+    for (var i = 0; ; i++) {
+      final tileLeft = rightBaseX + i * _rightStep;
+      if (tileLeft >= width) break;
+      children.add(
+        Positioned(
+          left: tileLeft,
+          top: rightTop,
+          width: _rightW,
+          height: _rightH,
+          child: Image.asset(
+            rightBandAsset,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+          ),
+        ),
+      );
+    }
+
+    return Stack(clipBehavior: Clip.none, children: children);
   }
 }

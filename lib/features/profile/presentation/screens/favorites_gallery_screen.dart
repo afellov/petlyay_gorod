@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
@@ -23,10 +24,33 @@ class FavoritesGalleryScreen extends StatefulWidget {
 }
 
 class _FavoritesGalleryScreenState extends State<FavoritesGalleryScreen> {
+  final ScrollController _scrollController = ScrollController();
+  final ValueNotifier<double> _collapseNotifier = ValueNotifier<double>(0.0);
   int _selectedFilter = 0; // 0 = Все, 1 = Места, 2 = Задания
   final Set<String> _removedIds = {};
 
   static const _filters = ['Все', 'Места', 'Задания'];
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    final t = (_scrollController.offset / 56.0).clamp(0.0, 1.0);
+    if ((_collapseNotifier.value - t).abs() > 0.005) {
+      _collapseNotifier.value = t;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _collapseNotifier.dispose();
+    super.dispose();
+  }
 
   List<_FavoritePhotoItem> get _visibleItems {
     return _items.where((item) {
@@ -88,163 +112,203 @@ class _FavoritesGalleryScreenState extends State<FavoritesGalleryScreen> {
                       final colW = math.min(availW, maxColW);
                       final colLeft = (availW - colW) * 0.5;
 
+                      final topCtrlPad = r.y(12);
+                      final backSize = r.s(32);
+                      final filtersH = r.y(34);
+                      final headerExpandedTop = topCtrlPad + backSize + r.y(16);
+                      final listTopPad = headerExpandedTop + filtersH + 24.0;
+
                       return Stack(
                         children: [
                           SingleChildScrollView(
+                            controller: _scrollController,
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: EdgeInsets.fromLTRB(
                               sidePad,
-                              r.y(12),
+                              listTopPad,
                               sidePad,
-                              BottomNavClearance.of(context) + r.y(18),
+                              BottomNavClearance.of(context) + 14.0,
                             ),
                             child: Center(
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(maxWidth: maxColW),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    SizedBox(
-                                      height: r.s(32),
-                                      child: Row(
-                                        children: [
-                                          SizedBox(
-                                            width: r.s(32) + r.x(12),
+                                child: SharedAxisSwitcher(
+                                  axisIndex: _selectedFilter,
+                                  child: visible.isEmpty
+                                      ? Padding(
+                                          key: ValueKey(
+                                            'fav_empty_$_selectedFilter',
                                           ),
-                                          Expanded(
-                                            child: Text(
-                                              'Галерея воспоминаний',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontFamily: 'Arial',
-                                                fontSize: r.f(17),
-                                                fontWeight: FontWeight.w700,
-                                                color: visuals.heading,
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: r.y(48),
+                                          ),
+                                          child: Column(
+                                            children: [
+                                              Icon(
+                                                Icons.favorite_border_rounded,
+                                                size: r.s(42),
+                                                color: _pink.withValues(
+                                                  alpha: 0.6,
+                                                ),
                                               ),
-                                            ),
-                                          ),
-                                          Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: r.x(10),
-                                              vertical: r.y(4),
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: visuals.pill,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                    r.s(20),
-                                                  ),
-                                            ),
-                                            child: Text(
-                                              '${visible.length}',
-                                              style: TextStyle(
-                                                fontFamily: 'UNCAGE',
-                                                fontSize: r.f(12),
-                                                fontWeight: FontWeight.w700,
-                                                color: _pink,
+                                              SizedBox(height: r.y(10)),
+                                              Text(
+                                                'В этой категории пока пусто',
+                                                style: TextStyle(
+                                                  fontFamily: 'Arial',
+                                                  fontSize: r.f(14),
+                                                  fontWeight: FontWeight.w700,
+                                                  color: visuals.muted,
+                                                ),
                                               ),
-                                            ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                    SizedBox(height: r.y(14)),
-                            Row(
-                              children: [
-                                for (var i = 0; i < _filters.length; i++) ...[
-                                  if (i > 0) SizedBox(width: r.x(8)),
-                                  Expanded(
-                                    child: _FilterChip(
-                                      label: _filters[i],
-                                      r: r,
-                                      selected: _selectedFilter == i,
-                                      onTap: () => setState(
-                                        () => _selectedFilter = i,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            SizedBox(height: r.y(16)),
-                            SharedAxisSwitcher(
-                              axisIndex: _selectedFilter,
-                              child: visible.isEmpty
-                                  ? Padding(
-                                      key: ValueKey('fav_empty_$_selectedFilter'),
-                                      padding: EdgeInsets.symmetric(
-                                        vertical: r.y(48),
-                                      ),
-                                      child: Column(
-                                        children: [
-                                          Icon(
-                                            Icons.favorite_border_rounded,
-                                            size: r.s(42),
-                                            color: _pink.withValues(alpha: 0.6),
+                                        )
+                                      : GridView.builder(
+                                          key: ValueKey(
+                                            'fav_grid_$_selectedFilter',
                                           ),
-                                          SizedBox(height: r.y(10)),
-                                          Text(
-                                            'В этой категории пока пусто',
-                                            style: TextStyle(
-                                              fontFamily: 'Arial',
-                                              fontSize: r.f(14),
-                                              fontWeight: FontWeight.w700,
-                                              color: visuals.muted,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  : GridView.builder(
-                                      key: ValueKey('fav_grid_$_selectedFilter'),
-                                      shrinkWrap: true,
-                                      physics:
-                                          const NeverScrollableScrollPhysics(),
-                                      itemCount: visible.length,
-                                      gridDelegate:
-                                          SliverGridDelegateWithFixedCrossAxisCount(
-                                            crossAxisCount:
-                                                isLandscape && availW >= 680
+                                          shrinkWrap: true,
+                                          physics:
+                                              const NeverScrollableScrollPhysics(),
+                                          itemCount: visible.length,
+                                          gridDelegate:
+                                              SliverGridDelegateWithFixedCrossAxisCount(
+                                                crossAxisCount:
+                                                    isLandscape && availW >= 680
                                                     ? 3
                                                     : 2,
-                                            crossAxisSpacing: r.x(12),
-                                            mainAxisSpacing: r.y(12),
-                                            childAspectRatio: 0.80,
-                                          ),
-                                      itemBuilder: (context, index) {
-                                        final item = visible[index];
-                                        return _GalleryTile(
-                                          item: item,
-                                          r: r,
-                                          onTap: () =>
-                                              _openViewer(visible, index),
-                                          onRemoveFavorite: () {
-                                            setState(
-                                              () => _removedIds.add(item.id),
-                                            );
-                                            GlassToast.show(
-                                              context,
-                                              message:
-                                                  'Убрано из понравившихся',
-                                              icon: Icons
-                                                  .favorite_border_rounded,
+                                                crossAxisSpacing: r.x(12),
+                                                mainAxisSpacing: r.y(12),
+                                                childAspectRatio: 0.80,
+                                              ),
+                                          itemBuilder: (context, index) {
+                                            final item = visible[index];
+                                            return _GalleryTile(
+                                              item: item,
+                                              r: r,
+                                              onTap: () =>
+                                                  _openViewer(visible, index),
+                                              onRemoveFavorite: () {
+                                                setState(
+                                                  () =>
+                                                      _removedIds.add(item.id),
+                                                );
+                                                GlassToast.show(
+                                                  context,
+                                                  message:
+                                                      'Убрано из понравившихся',
+                                                  icon: Icons
+                                                      .favorite_border_rounded,
+                                                );
+                                              },
                                             );
                                           },
-                                        );
-                                      },
-                                    ),
-                            ),
-                                  ],
+                                        ),
                                 ),
                               ),
                             ),
                           ),
+                          // Collapsible filter bar that glides smoothly up beside
+                          // the Back Arrow on scroll, matching EventsScreen.
                           Positioned(
-                            left: colLeft + sidePad,
-                            top: r.y(12),
-                            child: _BackButtonBox(r: r, onTap: widget.onBack),
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: ValueListenableBuilder<double>(
+                              valueListenable: _collapseNotifier,
+                              builder: (context, rawT, _) {
+                                final t = Curves.easeOutCubic.transform(rawT);
+                                final barTop = lerpDouble(
+                                  headerExpandedTop,
+                                  topCtrlPad,
+                                  t,
+                                )!;
+                                final barLeft = lerpDouble(
+                                  colLeft + sidePad,
+                                  colLeft + sidePad + backSize + r.x(10),
+                                  t,
+                                )!;
+                                final barRight = colLeft + sidePad;
+                                final scrimH = barTop + filtersH + r.y(12);
+
+                                return SizedBox(
+                                  height: scrimH + r.y(8),
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      Positioned(
+                                        top: 0,
+                                        left: 0,
+                                        right: 0,
+                                        height: scrimH,
+                                        child: IgnorePointer(
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  visuals.page.withValues(
+                                                    alpha: 0.96,
+                                                  ),
+                                                  visuals.page.withValues(
+                                                    alpha: 0.86,
+                                                  ),
+                                                  visuals.page.withValues(
+                                                    alpha: 0.0,
+                                                  ),
+                                                ],
+                                                stops: const [0.0, 0.72, 1.0],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: colLeft + sidePad,
+                                        top: topCtrlPad,
+                                        child: _BackButtonBox(
+                                          r: r,
+                                          onTap: widget.onBack,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        left: barLeft,
+                                        right: barRight,
+                                        top: barTop,
+                                        child: SizedBox(
+                                          height: filtersH,
+                                          child: Row(
+                                            children: [
+                                              for (
+                                                var i = 0;
+                                                i < _filters.length;
+                                                i++
+                                              ) ...[
+                                                if (i > 0)
+                                                  SizedBox(width: r.x(8)),
+                                                Expanded(
+                                                  child: _FilterChip(
+                                                    label: _filters[i],
+                                                    r: r,
+                                                    selected:
+                                                        _selectedFilter == i,
+                                                    onTap: () => setState(
+                                                      () => _selectedFilter = i,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ],
                       );

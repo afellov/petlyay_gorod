@@ -31,24 +31,24 @@ class LiquidGlass extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final topRimAlpha = isDark
         ? (refraction ? 0.34 : 0.18)
-        : (refraction ? 0.92 : 0.72);
+        : (refraction ? 0.85 : 0.65);
     final bottomRimAlpha = isDark
         ? (refraction ? 0.16 : 0.08)
-        : (refraction ? 0.60 : 0.35);
+        : (refraction ? 0.50 : 0.30);
     final midRimAlpha = isDark
         ? 0.06
-        : (refraction ? 0.12 : 0.08);
+        : 0.08;
     final borderOutline = isDark
         ? Colors.white.withValues(alpha: 0.08)
-        : Colors.black.withValues(alpha: 0.06);
+        : Colors.black.withValues(alpha: 0.08);
 
     final effectiveBlur = frostBlur > 0
-        ? (frostBlur * 0.28).clamp(1.6, 3.6)
+        ? frostBlur.clamp(0.0, 24.0)
         : 0.0;
     final backdropKey = BackdropGroup.of(context)?.backdropKey;
 
     return CustomPaint(
-      foregroundPainter: boxShadow != null && boxShadow!.isNotEmpty
+      painter: boxShadow != null && boxShadow!.isNotEmpty
           ? _OuterShadowPainter(
               borderRadius: borderRadius,
               shadows: boxShadow!,
@@ -61,15 +61,13 @@ class LiquidGlass extends StatelessWidget {
           children: [
             if (effectiveBlur > 0)
               Positioned.fill(
-                child: RepaintBoundary(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(
-                      sigmaX: effectiveBlur,
-                      sigmaY: effectiveBlur,
-                    ),
-                    backdropGroupKey: backdropKey,
-                    child: const ColoredBox(color: Colors.transparent),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: effectiveBlur,
+                    sigmaY: effectiveBlur,
                   ),
+                  backdropGroupKey: backdropKey,
+                  child: const ColoredBox(color: Colors.transparent),
                 ),
               ),
             Positioned.fill(
@@ -113,12 +111,26 @@ class _OuterShadowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rrect = borderRadius.toRRect(rect);
+    double maxExpand = 0.0;
+    for (final s in shadows) {
+      final expand =
+          s.spreadRadius + s.blurSigma * 3.0 + s.offset.dx.abs() + s.offset.dy.abs();
+      if (expand > maxExpand) maxExpand = expand;
+    }
+    final outsideClip = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(rect.inflate(maxExpand + 6.0))
+      ..addRRect(rrect.deflate(0.8));
+
+    canvas.save();
+    canvas.clipPath(outsideClip);
     for (final s in shadows) {
       final paint = Paint()
         ..color = s.color
-        ..maskFilter = MaskFilter.blur(BlurStyle.outer, s.blurSigma);
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, s.blurSigma);
       canvas.drawRRect(rrect.shift(s.offset).inflate(s.spreadRadius), paint);
     }
+    canvas.restore();
   }
 
   @override
@@ -154,15 +166,15 @@ class _LiquidGlassSurfacePainter extends CustomPainter {
     final fillRRect = borderRadius.toRRect(rect);
     canvas.drawRRect(fillRRect, Paint()..color = fillColor);
 
-    if (refraction) {
+    if (refraction && isDark) {
       final sheenPaint = Paint()
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white.withValues(alpha: isDark ? 0.09 : 0.28),
+            Colors.white.withValues(alpha: 0.09),
             Colors.transparent,
-            Colors.white.withValues(alpha: isDark ? 0.04 : 0.14),
+            Colors.white.withValues(alpha: 0.04),
           ],
           stops: const [0.0, 0.45, 1.0],
         ).createShader(rect);
@@ -172,13 +184,22 @@ class _LiquidGlassSurfacePainter extends CustomPainter {
     final rimRRect = fillRRect.deflate(strokeWidth * 0.5);
     final rimPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..shader = LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [topColor, midColor, bottomColor],
-        stops: const [0.0, 0.48, 1.0],
-      ).createShader(rect);
+      ..strokeWidth = isDark ? strokeWidth : 1.0
+      ..shader = isDark
+          ? LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [topColor, midColor, bottomColor],
+              stops: const [0.0, 0.48, 1.0],
+            ).createShader(rect)
+          : LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: 0.95),
+                const Color(0xFF000000).withValues(alpha: 0.08),
+              ],
+            ).createShader(rect);
     canvas.drawRRect(rimRRect, rimPaint);
   }
 

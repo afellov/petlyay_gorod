@@ -43,6 +43,19 @@ abstract final class AppAssets {
       'assets/images/profile/profile_paws_light_wide.png';
   static const profilePawsDarkWide =
       'assets/images/profile/profile_paws_dark_wide.png';
+  static const profilePawPink = 'assets/images/profile/paw_pink.png';
+  static const profilePawRightLight =
+      'assets/images/profile/paw_right_light.png';
+  static const profilePawRightDark =
+      'assets/images/profile/paw_right_dark.png';
+  static const profilePawBandLeftLight =
+      'assets/images/profile/paw_band_left_light.png';
+  static const profilePawBandRightLight =
+      'assets/images/profile/paw_band_right_light.png';
+  static const profilePawBandLeftDark =
+      'assets/images/profile/paw_band_left_dark.png';
+  static const profilePawBandRightDark =
+      'assets/images/profile/paw_band_right_dark.png';
   static const profileAvatarGlowOuter =
       'assets/images/profile/avatar_glow_outer.png';
   static const profileAvatarGlowInner =
@@ -117,4 +130,10 @@ abstract final class AppAssets {
   static const evrazSplashSplatOrange = 'assets/images/evraz/splash_splat_0.png';
   static const evrazSplashSplatPink = 'assets/images/evraz/splash_splat_1.png';
   static const evrazLogoSvg = 'assets/vectors/evraz/evraz_logo.svg';
+  static const gameRoadCafe = 'assets/images/game/scenes/road_cafe.png';
+  static const gameRoadMuseum = 'assets/images/game/scenes/road_museum.png';
+  static const gameRoadBistro = 'assets/images/game/scenes/road_bistro.png';
+  static const gameInteriorCafe = 'assets/images/game/scenes/interior_cafe.png';
+  static const gameInteriorMuseum = 'assets/images/game/scenes/interior_museum.png';
+  static const gameInteriorBistro = 'assets/images/game/scenes/interior_bistro.png';
 }

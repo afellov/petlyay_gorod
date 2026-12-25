@@ -9,17 +9,42 @@ import 'package:walk_city/core/theme/app_assets.dart';
 import 'package:walk_city/core/theme/app_motion.dart';
 import 'package:walk_city/core/theme/app_theme_controller.dart';
 import 'package:walk_city/core/theme/app_visuals.dart';
+import 'package:walk_city/core/widgets/custom_bottom_nav_bar.dart';
 import 'package:walk_city/core/widgets/smooth_motion.dart';
+
+/// Marks that a single persistent [CustomAppBar] is already mounted at the
+/// shell level ([MainScreen]), so individual screens skip rendering duplicates.
+class SharedAppBarScope extends InheritedWidget {
+  const SharedAppBarScope({
+    super.key,
+    required this.hosted,
+    required super.child,
+  });
+
+  final bool hosted;
+
+  static bool isHosted(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<SharedAppBarScope>();
+    return scope?.hosted ?? false;
+  }
+
+  @override
+  bool updateShouldNotify(SharedAppBarScope oldWidget) =>
+      hosted != oldWidget.hosted;
+}
 
 class CustomAppBar extends StatelessWidget {
   const CustomAppBar({
     super.key,
     required this.title,
     this.showUnreadDot = false,
+    this.hosted = false,
   });
 
   final String title;
   final bool showUnreadDot;
+  final bool hosted;
 
   static double heightFor(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -37,14 +62,36 @@ class CustomAppBar extends StatelessWidget {
         : r.y(60, min: 52, max: 68);
   }
 
-  void _showNotificationsSheet(BuildContext context) {
+  static void showNotificationsSheet(BuildContext context) {
     final visuals = AppVisuals.of(context);
     final r = AppResponsive(context);
-    final topInset = MediaQuery.paddingOf(context).top;
-    final topAnchor = topInset + r.y(52, min: 44, max: 62);
+    final size = MediaQuery.sizeOf(context);
+    final mediaPadding = MediaQuery.paddingOf(context);
+    final topInset = mediaPadding.top;
+    final isLandscape = size.width > size.height && size.width >= 480.0;
+    final dockOnRight =
+        isLandscape ? CustomBottomNavBar.dockOnRightNotifier.value : true;
     final sidePad = r.screenWidth <= 500
         ? r.x(16, min: 12, max: 22)
         : (r.screenWidth * 0.04).clamp(16.0, 36.0);
+    final topAnchor = isLandscape
+        ? math.max(12.0, topInset + 10.0)
+        : topInset + r.y(52, min: 44, max: 62);
+    final sideRailClear = isLandscape
+        ? CustomBottomNavBar.kVerticalRailWidth + 26.0
+        : 0.0;
+    final sheetWidth = math.min(
+      r.x(348, min: 270, max: 380),
+      r.screenWidth - (isLandscape ? sideRailClear + 32.0 : sidePad * 2),
+    );
+    final double? leftOffset = isLandscape && !dockOnRight
+        ? sideRailClear + mediaPadding.left
+        : null;
+    final double? rightOffset = isLandscape && !dockOnRight
+        ? null
+        : (isLandscape ? sideRailClear + mediaPadding.right : sidePad);
+    final Alignment originAlignment =
+        isLandscape && !dockOnRight ? Alignment.topLeft : Alignment.topRight;
 
     showGeneralDialog<void>(
       context: context,
@@ -66,8 +113,9 @@ class CustomAppBar extends StatelessWidget {
           ),
           Positioned(
             top: topAnchor,
-            right: sidePad,
-            width: math.min(r.x(348, min: 270, max: 380), r.screenWidth - sidePad * 2),
+            left: leftOffset,
+            right: rightOffset,
+            width: sheetWidth,
             child: Material(
               color: Colors.transparent,
               child: Container(
@@ -211,7 +259,7 @@ class CustomAppBar extends StatelessWidget {
           ),
           child: ScaleTransition(
             scale: Tween<double>(begin: 0.86, end: 1.0).animate(curved),
-            alignment: Alignment.topRight,
+            alignment: originAlignment,
             child: child,
           ),
         );
@@ -221,6 +269,9 @@ class CustomAppBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!hosted && SharedAppBarScope.isHosted(context)) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final visuals = AppVisuals.of(context);
@@ -284,18 +335,34 @@ class CustomAppBar extends StatelessWidget {
                   bottom: titleBottom,
                   height: r.y(30),
                   child: Center(
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'UNCAGE',
-                        fontSize: titleFontSize,
-                        height: 1.05,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: r.f(0.66),
-                        color: foreground,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: AppMotion.enter,
+                      switchOutCurve: AppMotion.exit,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.22),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: Text(
+                        title,
+                        key: ValueKey<String>(title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'UNCAGE',
+                          fontSize: titleFontSize,
+                          height: 1.05,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: r.f(0.66),
+                          color: foreground,
+                        ),
                       ),
                     ),
                   ),
@@ -355,7 +422,7 @@ class CustomAppBar extends StatelessWidget {
                         minHeight: 48,
                       ),
                       tooltip: 'Уведомления',
-                      onPressed: () => _showNotificationsSheet(context),
+                      onPressed: () => showNotificationsSheet(context),
                       icon: SizedBox(
                         width: iconSize,
                         height: iconSize,

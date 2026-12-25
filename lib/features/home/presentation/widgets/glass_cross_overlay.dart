@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:walk_city/core/layout/app_responsive.dart';
@@ -134,6 +135,25 @@ class _CrossGlassPainter extends CustomPainter {
       oldDelegate.scale != scale;
 }
 
+class _CrossClipper extends CustomClipper<Path> {
+  const _CrossClipper({required this.specs});
+
+  final List<CrossSpec> specs;
+
+  @override
+  Path getClip(Size size) {
+    final combined = Path();
+    for (final p in _CrossPathCache.resolve(size, specs)) {
+      combined.addPath(p, Offset.zero);
+    }
+    return combined;
+  }
+
+  @override
+  bool shouldReclip(covariant _CrossClipper oldClipper) =>
+      oldClipper.specs != specs;
+}
+
 class GlassCrossOverlay extends StatelessWidget {
   const GlassCrossOverlay({
     super.key,
@@ -187,12 +207,24 @@ class GlassCrossOverlay extends StatelessWidget {
 
     return IgnorePointer(
       child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _CrossGlassPainter(
-            specs: specs,
-            isDark: isDark,
-            scale: r.scale,
-          ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ClipPath(
+              clipper: _CrossClipper(specs: specs),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 7.0, sigmaY: 7.0),
+                child: const SizedBox.expand(),
+              ),
+            ),
+            CustomPaint(
+              painter: _CrossGlassPainter(
+                specs: specs,
+                isDark: isDark,
+                scale: r.scale,
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -90,6 +90,10 @@ flutter:
     - assets/images/backgrounds/dark/
     - assets/images/backgrounds/elements/
     - assets/images/evraz/
+    - assets/images/game/
+    - assets/images/game/scenes/
+    - assets/images/game/cat/
+    - assets/images/game/props/
     - assets/vectors/
     - assets/vectors/ui/
     - assets/vectors/profile/

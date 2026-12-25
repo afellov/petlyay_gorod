@@ -16,6 +16,8 @@ class NavItem extends StatelessWidget {
     required this.inactiveColor,
     required this.boxSize,
     required this.iconSize,
+    required this.largeIconSize,
+    required this.showLabels,
     required this.labelGap,
     required this.fontSize,
   });
@@ -30,6 +32,8 @@ class NavItem extends StatelessWidget {
   final Color inactiveColor;
   final double boxSize;
   final double iconSize;
+  final double largeIconSize;
+  final bool showLabels;
   final double labelGap;
   final double fontSize;
 
@@ -55,6 +59,10 @@ class NavItem extends StatelessWidget {
                   ? 1.0 + 0.10 * math.sin(popController.value * math.pi)
                   : 1.0;
 
+              final effectiveIconSize = showLabels ? iconSize : largeIconSize;
+              final effectiveBoxSize =
+                  showLabels ? boxSize : (largeIconSize + 4.0);
+
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: Column(
@@ -62,37 +70,56 @@ class NavItem extends StatelessWidget {
                   children: [
                     Transform.scale(
                       scale: popScale,
-                      child: SizedBox(
-                        width: boxSize,
-                        height: boxSize,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        width: effectiveBoxSize,
+                        height: effectiveBoxSize,
                         child: Center(
-                          child: SvgPicture.asset(
-                            data.asset,
-                            width: iconSize,
-                            height: iconSize,
-                            colorFilter: ColorFilter.mode(
-                              color,
-                              BlendMode.srcIn,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            width: effectiveIconSize,
+                            height: effectiveIconSize,
+                            child: SvgPicture.asset(
+                              data.asset,
+                              width: effectiveIconSize,
+                              height: effectiveIconSize,
+                              colorFilter: ColorFilter.mode(
+                                color,
+                                BlendMode.srcIn,
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                    SizedBox(height: labelGap),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        data.label,
-                        maxLines: 1,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'Arial',
-                          fontSize: fontSize,
-                          height: 1.15,
-                          fontWeight: FontWeight.w700,
-                          color: color,
-                        ),
-                      ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      child: showLabels
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(height: labelGap),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    data.label,
+                                    maxLines: 1,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Arial',
+                                      fontSize: fontSize,
+                                      height: 1.15,
+                                      fontWeight: FontWeight.w700,
+                                      color: color,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : const SizedBox.shrink(),
                     ),
                   ],
                 ),
