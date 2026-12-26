@@ -1,76 +1,56 @@
-class UserModel {
-  final String id;
+
+import '../../../../core/models/pb_model.dart';
+
+class UserModel extends PbModel {
   final String login;
   final String email;
-  final String phone;
-  final String name;
-  final String avatar;
+  final String nickname;
+  final String? phone;
+  final String? avatarId;
+  final int? balance;
   final String role;
   final String theme;
-  final bool contactVerified;
-  final bool isBlocked;
-  final int pointsBalance;
-  final int experience;
-  final int tasksCompleted;
-  final double kilometersWalked;
+  final bool? contactVerified;
+  final bool? isBlocked;
+  final String? agreementId;
+  final DateTime? agreementAcceptedAt;
 
-  UserModel({
-    required this.id,
-    this.login = '',
+  const UserModel({
+    required super.id,
+    super.created,
+    super.updated,
+    required this.login,
     required this.email,
-    required this.phone,
-    required this.name,
-    required this.avatar,
-    this.role = 'player',
-    this.theme = 'light',
-    this.contactVerified = false,
-    this.isBlocked = false,
-    required this.pointsBalance,
-    required this.experience,
-    required this.tasksCompleted,
-    required this.kilometersWalked,
+    required this.nickname,
+    this.phone,
+    this.avatarId,
+    this.balance,
+    required this.role,
+    required this.theme,
+    this.contactVerified,
+    this.isBlocked,
+    this.agreementId,
+    this.agreementAcceptedAt,
   });
 
-  /// Supports both PocketBase 0.43.3 (`nickname`, `balance`, `avatar_id`, `login`)
-  /// and legacy/preview fields (`name`, `points_balance`, `avatar`).
   factory UserModel.fromJson(Map<String, dynamic> json) {
-    final nickname = json['nickname']?.toString() ?? '';
-    final legacyName = json['name']?.toString() ?? '';
-    final balance = json['balance'] ?? json['points_balance'];
-    final avatar = json['avatar_id']?.toString() ?? json['avatar']?.toString() ?? '';
     return UserModel(
-      id: json['id']?.toString() ?? '',
-      login: json['login']?.toString() ?? '',
-      email: json['email']?.toString() ?? '',
-      phone: json['phone']?.toString() ?? '',
-      name: nickname.isNotEmpty ? nickname : legacyName,
-      avatar: avatar,
-      role: json['role']?.toString() ?? 'player',
-      theme: json['theme']?.toString() ?? 'light',
-      contactVerified: json['contact_verified'] == true,
-      isBlocked: json['is_blocked'] == true,
-      pointsBalance: (balance as num?)?.toInt() ?? 0,
-      experience: (json['experience'] as num?)?.toInt() ?? 0,
-      tasksCompleted: (json['tasks_completed'] as num?)?.toInt() ?? 0,
-      kilometersWalked: (json['kilometers_walked'] as num?)?.toDouble() ?? 0,
+      id: PbModel.stringValue(json, 'id'),
+      created: PbModel.dateValue(json, 'created'),
+      updated: PbModel.dateValue(json, 'updated'),
+      login: PbModel.stringValue(json, 'login'),
+      email: PbModel.stringValue(json, 'email'),
+      nickname: PbModel.stringValue(json, 'nickname'),
+      phone: PbModel.nullableString(json, 'phone'),
+      avatarId: PbModel.nullableString(json, 'avatar_id'),
+      balance: PbModel.nullableInt(json, 'balance'),
+      role: PbModel.stringValue(json, 'role'),
+      theme: PbModel.stringValue(json, 'theme'),
+      contactVerified: PbModel.nullableBool(json, 'contact_verified'),
+      isBlocked: PbModel.nullableBool(json, 'is_blocked'),
+      agreementId: PbModel.nullableString(json, 'agreement_id'),
+      agreementAcceptedAt:
+          PbModel.dateValue(json, 'agreement_accepted_at'),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'login': login,
-      'email': email,
-      'phone': phone,
-      'nickname': name,
-      'avatar_id': avatar,
-      'role': role,
-      'theme': theme,
-      'contact_verified': contactVerified,
-      'is_blocked': isBlocked,
-      'balance': pointsBalance,
-      'experience': experience,
-      'tasks_completed': tasksCompleted,
-      'kilometers_walked': kilometersWalked,
-    };
   }
 }
